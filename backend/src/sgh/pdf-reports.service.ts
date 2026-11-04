@@ -234,8 +234,8 @@ export class PdfReportsService {
         { text: this.fecha(f.dateDocument), alignment: 'center' },
         { text: f.situation ?? '', alignment: 'center' },
         { text: f.mantis ?? '', alignment: 'center' },
+        { text: f.detalleNota || f.note || '', alignment: 'left' },
         { text: this.num(f.hours), alignment: 'center' },
-        { text: f.status === 0 ? 'A' : f.status === 1 ? 'P' : 'AN', alignment: 'center' },
       ];
     });
 
@@ -250,7 +250,7 @@ export class PdfReportsService {
         {
           table: {
             headerRows: 1,
-            widths: ['10%', '14%', '10%', '12%', '12%', '9%', '9%', '8%', '7%', '6%'],
+            widths: ['8%', '11%', '8%', '11%', '10%', '8%', '8%', '7%', '25%', '4%'],
             body: [
               [
                 { text: 'Documento', style: 'th' },
@@ -261,8 +261,8 @@ export class PdfReportsService {
                 { text: 'Fecha', style: 'th' },
                 { text: 'Situacion', style: 'th' },
                 { text: 'Mantis', style: 'th' },
+                { text: 'Nota', style: 'th' },
                 { text: 'Horas', style: 'th' },
-                { text: 'St', style: 'th' },
               ],
               ...body,
             ],

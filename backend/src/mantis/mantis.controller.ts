@@ -16,6 +16,11 @@ export class MantisController {
     return this.service.filtros();
   }
 
+  @Get('proyectos')
+  proyectos() {
+    return this.service.proyectos();
+  }
+
   @Post('consultar')
   @RequierePermiso({ sistema: 'SGH', pagina: 'mantis_reportes', permiso: 'seleccionar' })
   consultar(@Body() dto: MantisConsultaDto) {

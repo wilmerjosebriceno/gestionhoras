@@ -67,6 +67,16 @@ export class CreateClienteDto {
   @IsOptional()
   @IsInt()
   idMantisProyect?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  telegramChatId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  telegramGrupo?: string;
 }
 
 export class UpdateClienteDto {
@@ -111,4 +121,14 @@ export class UpdateClienteDto {
   @IsOptional()
   @IsInt()
   idMantisProyect?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  telegramChatId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  telegramGrupo?: string;
 }

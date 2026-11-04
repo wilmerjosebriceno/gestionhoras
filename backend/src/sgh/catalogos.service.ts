@@ -235,6 +235,8 @@ export class CatalogosService {
       active: dto.active ?? 1,
       mantenimiento: dto.mantenimiento ?? 0,
       idMantisProyect: dto.idMantisProyect ?? 0,
+      telegramChatId: dto.telegramChatId?.trim() || undefined,
+      telegramGrupo: dto.telegramGrupo?.trim().toUpperCase() || undefined,
     });
     return this.clienteRepo.save(cliente);
   }
@@ -250,6 +252,8 @@ export class CatalogosService {
     if (dto.active !== undefined) cliente.active = dto.active;
     if (dto.mantenimiento !== undefined) cliente.mantenimiento = dto.mantenimiento;
     if (dto.idMantisProyect !== undefined) cliente.idMantisProyect = dto.idMantisProyect;
+    if (dto.telegramChatId !== undefined) cliente.telegramChatId = dto.telegramChatId?.trim();
+    if (dto.telegramGrupo !== undefined) cliente.telegramGrupo = dto.telegramGrupo?.trim().toUpperCase();
     return this.clienteRepo.save(cliente);
   }
 

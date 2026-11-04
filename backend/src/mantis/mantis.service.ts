@@ -45,6 +45,12 @@ export class MantisService {
     return { proyectos, usuarios, estatus };
   }
 
+  /** Solo los proyectos de Mantis (para el maestro de clientes). */
+  async proyectos() {
+    const proyectos = await this.client.getProjects().catch(() => []);
+    return { proyectos };
+  }
+
   private normalizar(issue: any): MantisIssueView {
     const nombre = (u: any) =>
       u ? u.real_name || u.name || String(u.id) : '—';

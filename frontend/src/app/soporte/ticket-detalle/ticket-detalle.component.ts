@@ -121,6 +121,12 @@ export class TicketDetalleComponent implements OnInit {
   seguimientoSeleccion: { [id: number]: boolean } = {};
   seguimientoEnviando = false;
 
+  // Envío por Telegram al grupo del cliente
+  telegramPanel = false;
+  telegramMensaje = '';
+  telegramIncluirConversacion = true;
+  telegramEnviando = false;
+
   constructor(
     private readonly soporte: SoporteService,
     private readonly mantis: MantisService,
@@ -440,6 +446,77 @@ export class TicketDetalleComponent implements OnInit {
         ventana.document.close();
       },
       error: (e) => this.swal.error('No se pudo previsualizar el seguimiento', this.msg(e)),
+    });
+  }
+
+  /* ==================== Envío por Telegram (grupo del cliente) ==================== */
+
+  abrirTelegram(): void {
+    this.telegramPanel = true;
+  }
+
+  cerrarTelegram(): void {
+    this.telegramPanel = false;
+  }
+
+  private payloadTelegram(previsualizar: boolean): any {
+    const payload: any = {
+      incluirConversacion: this.telegramIncluirConversacion,
+      previsualizar,
+    };
+    if (this.telegramMensaje.trim()) payload.mensaje = this.telegramMensaje.trim();
+    return payload;
+  }
+
+  /** Envía el seguimiento al grupo de Telegram del cliente. */
+  enviarTelegram(): void {
+    if (!this.ticket) return;
+    this.telegramEnviando = true;
+    this.soporte.enviarTelegram(this.ticket.id, this.payloadTelegram(false)).subscribe({
+      next: (r) => {
+        this.telegramEnviando = false;
+        this.telegramPanel = false;
+        this.telegramMensaje = '';
+        const nota = r?.simulado
+          ? ' (bot no configurado: el mensaje no se envió realmente)'
+          : '';
+        this.swal.exito(
+          'Enviado por Telegram',
+          `Se envió al grupo ${r?.grupo ?? r?.destino ?? 'del cliente'} con ` +
+            `${r?.mensajesIncluidos ?? 0} comentario(s)${nota}.`,
+        );
+        this.cargar(this.ticket!.id);
+      },
+      error: (e) => {
+        this.telegramEnviando = false;
+        this.swal.error('No se pudo enviar por Telegram', this.msg(e));
+      },
+    });
+  }
+
+  /** Vista previa del texto que se enviaría por Telegram. */
+  previsualizarTelegram(): void {
+    if (!this.ticket) return;
+    this.soporte.enviarTelegram(this.ticket.id, this.payloadTelegram(true)).subscribe({
+      next: (r) => {
+        const ventana = window.open('', '_blank');
+        if (!ventana) {
+          this.swal.advertencia(
+            'Vista previa bloqueada',
+            'Permite las ventanas emergentes para ver la vista previa.',
+          );
+          return;
+        }
+        const texto = (r?.texto ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        ventana.document.write(
+          `<pre style="font-family:Segoe UI,Arial,sans-serif;white-space:pre-wrap;padding:16px;font-size:14px;">${texto}</pre>`,
+        );
+        ventana.document.close();
+      },
+      error: (e) => this.swal.error('No se pudo previsualizar', this.msg(e)),
     });
   }
 

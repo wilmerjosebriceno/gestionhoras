@@ -51,6 +51,16 @@ export class QueryTicketsDto {
   @IsInt()
   categoryId?: number;
 
+  /** Fecha de creación desde (YYYY-MM-DD), inclusiva */
+  @IsOptional()
+  @IsDateString({}, { message: '«desde» debe ser una fecha válida (YYYY-MM-DD)' })
+  desde?: string;
+
+  /** Fecha de creación hasta (YYYY-MM-DD), inclusiva */
+  @IsOptional()
+  @IsDateString({}, { message: '«hasta» debe ser una fecha válida (YYYY-MM-DD)' })
+  hasta?: string;
+
   /** Solo los tickets asignados al agente autenticado */
   @IsOptional()
   @Type(() => Boolean)
@@ -411,6 +421,31 @@ export class EnviarSeguimientoDto {
   incluirAdjuntos?: boolean;
 
   /** Solo generar el correo (vista previa) sin enviarlo. */
+  @IsOptional()
+  @IsBoolean()
+  previsualizar?: boolean;
+}
+
+/** Envío del seguimiento (solo comentarios públicos) al grupo de Telegram del cliente. */
+export class EnviarTelegramDto {
+  /** Chat ID del grupo. Si se omite, se usa el del cliente (sgh_client.telegram_chat_id). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  chatId?: string;
+
+  /** Párrafo introductorio del agente (opcional). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  mensaje?: string;
+
+  /** Incluir la conversación pública del ticket (por defecto sí). */
+  @IsOptional()
+  @IsBoolean()
+  incluirConversacion?: boolean;
+
+  /** Solo generar el texto (vista previa) sin enviarlo. */
   @IsOptional()
   @IsBoolean()
   previsualizar?: boolean;

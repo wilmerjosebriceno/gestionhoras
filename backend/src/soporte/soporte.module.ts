@@ -4,6 +4,7 @@ import { SoporteController } from './soporte.controller';
 import { SoporteService } from './soporte.service';
 import { SoporteSchemaService } from './soporte-schema.service';
 import { SoporteMailService } from './soporte-mail.service';
+import { TelegramService } from './telegram.service';
 import { AlertasService } from './alertas.service';
 import { MantisSyncService } from './mantis-sync.service';
 import { MantisDashboardService } from './mantis-dashboard.service';
@@ -37,11 +38,12 @@ import { TicketPoliticaSla } from './entities/ticket-sla.entity';
     SoporteService,
     SoporteSchemaService,
     SoporteMailService,
+    TelegramService,
     AlertasService,
     MantisSyncService,
     MantisDashboardService,
     MantisReporteService,
   ],
-  exports: [SoporteService, SoporteMailService],
+  exports: [SoporteService, SoporteMailService, TelegramService],
 })
 export class SoporteModule {}

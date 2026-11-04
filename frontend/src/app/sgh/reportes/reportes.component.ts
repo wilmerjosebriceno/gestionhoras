@@ -4,6 +4,7 @@ import { SghService } from '../services/sgh.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SwalService } from '../../core/services/swal.service';
 import { abrirPdf } from '../../core/utils/pdf.util';
+import { descargarCsv } from '../../core/utils/csv.util';
 import { TipoActividad, Proceso, Cliente, UsuarioSgh } from '../models/sgh.models';
 
 export interface FilaReporte {
@@ -16,6 +17,7 @@ export interface FilaReporte {
   dateDocument?: string;
   situation?: string;
   detalleNota?: string;
+  note?: string;
   hours?: number;
   mantis?: string;
   status?: number;
@@ -187,5 +189,40 @@ export class ReportesComponent implements OnInit {
           this.swal.error('Error al generar el PDF', 'No se pudo generar el reporte PDF');
         },
       });
+  }
+
+  exportarExcel(): void {
+    if (!this.filas.length) {
+      this.swal.advertencia('Exportar Excel', 'No hay datos para exportar.');
+      return;
+    }
+    const filas = this.filas.map((f) => [
+      f.numdoc ?? '',
+      f.name ?? '',
+      f.nameType ?? '',
+      f.nameProcess ?? '',
+      f.nameUser ?? '',
+      f.dateDocument ?? '',
+      f.situation ?? '',
+      f.mantis ?? '',
+      f.detalleNota || f.note || '',
+      f.hours ?? 0,
+    ]);
+    descargarCsv(
+      `reporte-actividades_${this.fecini}_${this.fecfin}.csv`,
+      [
+        'Documento',
+        'Cliente',
+        'Tipo',
+        'Modulo/Proceso',
+        'Consultor',
+        'Fecha',
+        'Situación',
+        'Mantis',
+        'Nota',
+        'Horas',
+      ],
+      filas,
+    );
   }
 }

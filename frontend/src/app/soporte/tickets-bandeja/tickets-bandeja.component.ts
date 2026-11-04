@@ -52,6 +52,8 @@ export class TicketsBandejaComponent implements OnInit, OnDestroy {
   categoryId: number | null = null;
   soloMios = false;
   slaEnRiesgo = false;
+  desde = '';
+  hasta = '';
 
   constructor(
     private readonly soporte: SoporteService,
@@ -222,6 +224,8 @@ export class TicketsBandejaComponent implements OnInit, OnDestroy {
     if (this.categoryId != null) filtros.categoryId = this.categoryId;
     if (this.soloMios) filtros.soloMios = true;
     if (this.slaEnRiesgo) filtros.slaEnRiesgo = true;
+    if (this.desde) filtros.desde = this.desde;
+    if (this.hasta) filtros.hasta = this.hasta;
 
     this.soporte.listar(filtros).subscribe({
       next: (res) => {
@@ -238,6 +242,10 @@ export class TicketsBandejaComponent implements OnInit, OnDestroy {
   }
 
   aplicarFiltros(): void {
+    if (this.desde && this.hasta && this.desde > this.hasta) {
+      this.swal.advertencia('Rango de fechas', 'La fecha «Desde» no puede ser mayor a «Hasta».');
+      return;
+    }
     this.page = 1;
     this.cargar();
   }
@@ -252,6 +260,8 @@ export class TicketsBandejaComponent implements OnInit, OnDestroy {
     this.categoryId = null;
     this.soloMios = false;
     this.slaEnRiesgo = false;
+    this.desde = '';
+    this.hasta = '';
     this.page = 1;
     this.cargar();
   }

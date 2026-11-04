@@ -383,9 +383,13 @@ export class MantisClientService {
       );
     }
 
+    // Mantis limita el asunto a 128 caracteres (responde 500 si se excede).
+    const asunto = String(datos.summary ?? '').trim();
+    const summary = asunto.length > 128 ? `${asunto.slice(0, 125).trimEnd()}...` : asunto;
+
     const body: Record<string, unknown> = {
       project: { id: Number(datos.projectId) },
-      summary: datos.summary,
+      summary,
       description: datos.description,
     };
     if (datos.categoryId != null) body.category = { id: Number(datos.categoryId) };

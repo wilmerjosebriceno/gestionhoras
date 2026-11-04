@@ -13,6 +13,11 @@
         class="px-4 py-2 bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 rounded-lg text-sm">
         Consultar token
       </button>
+      <button *ngIf="tipo === 'clientes'" (click)="abrirAsignarMantis()"
+        title="Sincronizar los proyectos de Mantis con los clientes"
+        class="px-4 py-2 bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 rounded-lg text-sm">
+        Sincronizar Mantis
+      </button>
       <button (click)="nuevo()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm transition-colors">Nuevo</button>
     </div>
   </div>
@@ -50,6 +55,9 @@
             <button *ngIf="tipo === 'usuarios'" (click)="abrirScrin(f)"
               title="Validar el token y el ID de Scrin contra Scrin en vivo"
               class="text-emerald-600 hover:text-emerald-700">Validar Scrin</button>
+            <button *ngIf="tipo === 'clientes'" (click)="abrirSincroCliente(f)"
+              title="Asignar el proyecto de Mantis de este cliente"
+              class="text-emerald-600 hover:text-emerald-700">Sincronizar Mantis</button>
             <button (click)="editar(f)" class="text-blue-600 hover:text-blue-700">Editar</button>
             <button (click)="eliminar(f)" class="text-red-600 hover:text-red-700">Eliminar</button>
           </td>
@@ -325,6 +333,126 @@
 
       <div class="flex justify-end">
         <button (click)="cerrarToken()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Sincronizar proyecto Mantis (por cliente) -->
+  <div *ngIf="mantisFilaAbierto" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-6 w-full max-w-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-800">Sincronizar proyecto Mantis</h2>
+          <p class="text-xs text-gray-500">
+            {{ mantisFila?.name }} · {{ mantisFila?.rif }} · Proyecto guardado: {{ mantisFila?.idMantisProyect ?? '—' }}
+          </p>
+        </div>
+        <button (click)="cerrarSincroCliente()" class="text-gray-400 hover:text-gray-600 px-1">✕</button>
+      </div>
+
+      <div *ngIf="mantisCargando" class="p-6 text-center text-gray-500 text-sm">Consultando proyectos de Mantis...</div>
+
+      <ng-container *ngIf="!mantisCargando">
+        <div *ngIf="mantisFilaSugerido"
+          class="flex flex-wrap items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm">
+          <span class="text-gray-700">
+            Por su nombre parece corresponder a
+            <b>{{ mantisFilaSugerido.name }}</b> (#{{ mantisFilaSugerido.id }}).
+          </span>
+          <button (click)="asignarProyecto(mantisFilaSugerido)" [disabled]="mantisAplicando"
+            class="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">
+            {{ mantisAplicando ? 'Guardando...' : 'Usar este proyecto y guardar' }}
+          </button>
+        </div>
+
+        <div>
+          <div class="text-xs text-gray-500 mb-2">Proyectos de Mantis ({{ proyectosMantis.length }}):</div>
+          <div class="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-64 overflow-y-auto">
+            <div *ngFor="let p of proyectosMantis" class="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+              [class.bg-green-50]="p.id === mantisFila?.idMantisProyect">
+              <span class="text-gray-700">
+                <b>#{{ p.id }}</b> — {{ p.name }}
+                <span *ngIf="p.id === mantisFila?.idMantisProyect" class="ml-1 text-xs text-green-700">(configurado ✓)</span>
+              </span>
+              <button (click)="asignarProyecto(p)" [disabled]="mantisAplicando || p.id === mantisFila?.idMantisProyect"
+                class="px-2 py-1 text-xs bg-white border border-blue-600 text-blue-700 hover:bg-blue-50 rounded-lg disabled:opacity-40">
+                Usar
+              </button>
+            </div>
+            <div *ngIf="proyectosMantis.length === 0" class="px-3 py-6 text-center text-gray-400 text-sm">Sin resultados</div>
+          </div>
+        </div>
+      </ng-container>
+
+      <div class="flex justify-end">
+        <button (click)="cerrarSincroCliente()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Asignar proyectos Mantis a clientes (masivo) -->
+  <div *ngIf="mantisBulkAbierto" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-6 w-full max-w-3xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-800">Asignar proyectos de Mantis</h2>
+          <p class="text-xs text-gray-500">
+            Asigne a cada proyecto de Mantis el cliente correspondiente. Se preselecciona por coincidencia de nombre.
+          </p>
+        </div>
+        <button (click)="cerrarAsignarMantis()" class="text-gray-400 hover:text-gray-600 px-1">✕</button>
+      </div>
+
+      <div *ngIf="mantisCargando" class="p-6 text-center text-gray-500 text-sm">Consultando proyectos de Mantis...</div>
+
+      <ng-container *ngIf="!mantisCargando">
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="flex-1 max-w-xs">
+            <label class="block text-xs text-gray-500 mb-1">Filtrar por nombre o ID</label>
+            <input [(ngModel)]="mantisFiltro" name="mantisFiltro"
+              class="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg text-gray-800 text-sm" />
+          </div>
+          <span class="text-xs text-gray-500">{{ proyectosMantis.length }} mostrado(s)</span>
+        </div>
+
+        <div class="border border-gray-200 rounded-lg overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left text-gray-600 font-medium">Proyecto Mantis</th>
+                <th class="px-3 py-2 text-left text-gray-600 font-medium">Asignar a cliente</th>
+                <th class="px-3 py-2 text-right text-gray-600 font-medium">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              <tr *ngFor="let p of proyectosMantis" class="hover:bg-gray-50">
+                <td class="px-3 py-2 text-gray-800"><b>#{{ p.id }}</b> — {{ p.name }}</td>
+                <td class="px-3 py-2">
+                  <select [ngModel]="mantisAsignacion[p.id]" (ngModelChange)="mantisAsignacion[p.id] = $event" [name]="'cl' + p.id"
+                    class="w-full px-2 py-1.5 bg-gray-100 border border-gray-300 rounded-lg text-xs">
+                    <option [ngValue]="undefined">— Sin asignar —</option>
+                    <option *ngFor="let c of filas" [ngValue]="c.idClient">{{ c.name }} ({{ c.rif }})</option>
+                  </select>
+                </td>
+                <td class="px-3 py-2 text-right">
+                  <button (click)="asignarProyectoMasivo(p)" [disabled]="mantisAsignando === p.id || !mantisAsignacion[p.id]"
+                    class="px-3 py-1 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg disabled:opacity-40">
+                    {{ mantisAsignando === p.id ? 'Guardando...' : 'Asignar' }}
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="proyectosMantis.length === 0">
+                <td colspan="3" class="px-3 py-6 text-center text-gray-400 text-sm">Sin resultados</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="text-xs text-gray-400">Al asignar se guarda el <b>ID Mantis Proyecto</b> en el cliente elegido.</p>
+      </ng-container>
+
+      <div class="flex justify-end">
+        <button (click)="cerrarAsignarMantis()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm">Cerrar</button>
       </div>
     </div>
   </div>

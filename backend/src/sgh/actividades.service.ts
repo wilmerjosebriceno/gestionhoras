@@ -455,7 +455,7 @@ export class ActividadesService {
     }
     const whereAdicional = condiciones.length ? `AND ${condiciones.join(' AND ')}` : '';
 
-    return this.actividadRepo.query(
+    const filas: any[] = await this.actividadRepo.query(
       `
       SELECT DISTINCT TMP.*, COALESCE(mt.file, '') AS file
       FROM (
@@ -478,6 +478,23 @@ export class ActividadesService {
       `,
       valores,
     );
+
+    // Extrae el número Mantis que va al inicio de la nota (formato "123456: ...").
+    // Prioriza la nota del detalle, luego la nota del documento y, como respaldo,
+    // el valor ya almacenado en el campo `mantis` del detalle.
+    const extraerMantis = (nota?: string | null): string => {
+      if (!nota) return '';
+      const m = /^\s*(\d{6})\s*:/.exec(nota);
+      return m ? m[1] : '';
+    };
+
+    return filas.map((f) => ({
+      ...f,
+      mantis:
+        extraerMantis(f.detalleNota) ||
+        extraerMantis(f.note) ||
+        (f.mantis ? String(f.mantis).trim() : ''),
+    }));
   }
 
   /**

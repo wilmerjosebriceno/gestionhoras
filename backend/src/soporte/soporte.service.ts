@@ -19,6 +19,7 @@ import { TicketGrupo } from './entities/ticket-grupo.entity';
 import { TicketPoliticaSla } from './entities/ticket-sla.entity';
 import { MantisClientService } from '../mantis/mantis-client.service';
 import { SoporteMailService } from './soporte-mail.service';
+import { TelegramService } from './telegram.service';
 import { env } from '../config/env.config';
 import { sanearLATIN9 } from '../common/latin9.util';
 import {
@@ -30,6 +31,7 @@ import {
   EnviarCorreoIncidenciaDto,
   EnviarMantisDto,
   EnviarSeguimientoDto,
+  EnviarTelegramDto,
   NotificarCierreDto,
   OverridePriorityDto,
   QueryTicketsDto,
@@ -172,6 +174,7 @@ export class SoporteService {
     private readonly slaRepo: Repository<TicketPoliticaSla>,
     private readonly mantisClient: MantisClientService,
     private readonly mail: SoporteMailService,
+    private readonly telegram: TelegramService,
   ) {}
 
   /* ==================================================================
@@ -249,6 +252,14 @@ export class SoporteService {
     if (filtros.categoryId) {
       valores.push(filtros.categoryId);
       condiciones.push(`t.category_id = $${valores.length}`);
+    }
+    if (filtros.desde) {
+      valores.push(filtros.desde);
+      condiciones.push(`t.created_at >= $${valores.length}::date`);
+    }
+    if (filtros.hasta) {
+      valores.push(filtros.hasta);
+      condiciones.push(`t.created_at < ($${valores.length}::date + INTERVAL '1 day')`);
     }
     if (filtros.soloMios) {
       const agente = await this.agenteId(gestor);
@@ -785,10 +796,14 @@ export class SoporteService {
       ? (MANTIS_SEVERIDAD_POR_NOMBRE[dto.severity] ?? MANTIS_SEVERIDAD.moderado)
       : (MANTIS_SEVERIDAD[ticket.impact] ?? MANTIS_SEVERIDAD.moderado);
 
+    // Mantis limita el ASUNTO a 128 caracteres: si se excede responde 500.
+    const asunto = `[${ticket.number}] ${ticket.title}`;
+    const summary = asunto.length > 128 ? `${asunto.slice(0, 125).trimEnd()}...` : asunto;
+
     const issue = await this.mantisClient
       .crearIssue({
         projectId: proyecto.id,
-        summary: `[${ticket.number}] ${ticket.title}`,
+        summary,
         description: this.descripcionMantis(ticket),
         categoryId: categoriaId,
         priorityId: prioridadId,
@@ -797,7 +812,11 @@ export class SoporteService {
         customFields,
       })
       .catch((e: any) => {
-        throw new BadRequestException(`Mantis rechazó la incidencia: ${e?.message ?? e}`);
+        const msg = String(e?.message ?? e);
+        const pista = /respondió 500/.test(msg)
+          ? ' (el asunto no debe superar 128 caracteres; revise también los campos del proyecto)'
+          : '';
+        throw new BadRequestException(`Mantis rechazó la incidencia: ${msg}${pista}`);
       });
 
     const agente = await this.agenteId(gestor);
@@ -1690,6 +1709,120 @@ export class SoporteService {
   }
 
   /** Plantilla HTML del correo de seguimiento (solo comentarios públicos). */
+  /**
+   * Envía el seguimiento del ticket (solo comentarios públicos) al grupo de
+   * Telegram del cliente. El chat_id se toma de `sgh_client.telegram_chat_id`
+   * o del override `dto.chatId`. Las notas internas nunca se envían.
+   */
+  async enviarTelegramCliente(
+    id: number,
+    dto: EnviarTelegramDto,
+    gestor: UsuarioGestor,
+  ) {
+    const ticket = await this.buscarPorId(id);
+
+    let chatId = (dto.chatId ?? '').trim();
+    let grupo: string | null = null;
+    if (!chatId && ticket.id_client) {
+      const filas = await this.dataSource.query<
+        { telegram_chat_id: string | null; telegram_grupo: string | null }[]
+      >(
+        `SELECT telegram_chat_id, telegram_grupo
+           FROM public.sgh_client
+          WHERE id_client = $1`,
+        [ticket.id_client],
+      );
+      chatId = (filas[0]?.telegram_chat_id ?? '').trim();
+      grupo = filas[0]?.telegram_grupo ?? null;
+    }
+    if (!chatId) {
+      throw new BadRequestException(
+        'El cliente no tiene grupo de Telegram configurado. Cárguelo en el maestro de clientes o indique el chat_id.',
+      );
+    }
+
+    let mensajes: Array<{ autor: string; body: string; created_at: string }> = [];
+    if (dto.incluirConversacion !== false) {
+      mensajes = await this.dataSource.query(
+        `SELECT COALESCE(u.username, m.author_name) AS autor, m.body, m.created_at
+           FROM sigespweb.ticket_messages m
+           LEFT JOIN sigespweb.usuarios u ON u.id = m.author_id
+          WHERE m.ticket_id = $1 AND m.is_internal = FALSE AND m.deleted_at IS NULL
+          ORDER BY m.created_at ASC`,
+        [id],
+      );
+    }
+
+    const asunto = `Telegram · ${ticket.number} · ${ticket.title}`;
+    const texto = this.textoTelegram(ticket, mensajes, dto.mensaje);
+
+    if (dto.previsualizar) {
+      return {
+        enviado: false,
+        simulado: false,
+        previsualizacion: true,
+        destino: chatId,
+        grupo,
+        asunto,
+        mensajesIncluidos: mensajes.length,
+        texto,
+      };
+    }
+
+    const envio = await this.telegram.enviar(chatId, texto);
+
+    const agente = await this.agenteId(gestor);
+    await this.dataSource.transaction(async (tx) => {
+      await this.registrarHistorial(
+        tx,
+        id,
+        agente,
+        'notificacion_telegram',
+        null,
+        `${asunto} -> ${grupo ? grupo + ' ' : ''}${chatId} (${mensajes.length} comentario(s))`,
+      );
+    });
+
+    this.logger.log(
+      `Seguimiento del ticket ${ticket.number} enviado por Telegram a ${chatId}`,
+    );
+
+    return {
+      enviado: envio.enviado,
+      simulado: envio.simulado,
+      destino: chatId,
+      grupo,
+      asunto,
+      mensajesIncluidos: mensajes.length,
+      ticket: this.aRespuesta(await this.buscarPorId(id)),
+    };
+  }
+
+  /** Texto plano para Telegram (no admite el HTML completo del correo). */
+  private textoTelegram(
+    t: TicketRow,
+    mensajes: Array<{ autor: string; body: string; created_at: string }>,
+    mensajeExtra?: string,
+  ): string {
+    const lineas = [
+      '🛠 SIGESP · Mesa de Ayuda y Soporte',
+      '',
+      `Ticket: ${t.number}`,
+      `Asunto: ${t.title}`,
+      `Estado: ${ETIQUETA_ESTADO[t.state] ?? t.state}`,
+      `Prioridad: ${PRIORIDAD_TICKET[t.priority] ?? t.priority}`,
+    ];
+    if (mensajeExtra?.trim()) lineas.push('', mensajeExtra.trim());
+    if (mensajes.length) {
+      lineas.push('', 'Comentarios:');
+      for (const m of mensajes) {
+        lineas.push(`• [${this.fechaHora(m.created_at)}] ${m.autor}: ${m.body}`);
+      }
+    }
+    lineas.push('', 'SIGESP, C.A. · soporte@sigesp.com.ve');
+    return lineas.join('\n');
+  }
+
   private plantillaSeguimiento(
     t: TicketRow,
     mensajes: Array<{ autor: string; body: string; created_at: string }>,

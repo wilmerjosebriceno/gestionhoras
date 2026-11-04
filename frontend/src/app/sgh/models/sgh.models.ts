@@ -38,6 +38,8 @@ export interface Cliente {
   active: number;
   mantenimiento?: number;
   idMantisProyect?: number;
+  telegramChatId?: string;
+  telegramGrupo?: string;
 }
 
 export interface UsuarioSgh {

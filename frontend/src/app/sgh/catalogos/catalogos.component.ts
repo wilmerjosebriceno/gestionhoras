@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 import { SghService } from '../services/sgh.service';
+import { MantisService, MantisProyecto } from '../services/mantis.service';
 import { SwalService } from '../../core/services/swal.service';
 import type { VerificacionScrin, ExploracionScrin, EmpleadoScrin } from '../services/monitor-horas.service';
 import { UsuarioSgh } from '../models/sgh.models';
@@ -46,6 +47,16 @@ const CONFIG: Record<string, { titulo: string; campos: Campo[] }> = {
         key: 'idMantisProyect',
         label: 'ID Mantis Proyecto',
         tipo: 'number',
+      },
+      {
+        key: 'telegramChatId',
+        label: 'Telegram Chat ID',
+        maxlength: 50,
+      },
+      {
+        key: 'telegramGrupo',
+        label: 'Grupo de Telegram',
+        maxlength: 100,
       },
     ],
   },
@@ -191,7 +202,12 @@ export class CatalogosComponent implements OnInit {
   formatoMensaje = '';
   formatoEnviando = false;
 
-  constructor(private route: ActivatedRoute, private service: SghService, private swal: SwalService) {}
+  constructor(
+    private route: ActivatedRoute,
+    private service: SghService,
+    private mantis: MantisService,
+    private swal: SwalService,
+  ) {}
 
   ngOnInit(): void {
     this.route.params.subscribe((p) => {
@@ -543,6 +559,149 @@ export class CatalogosComponent implements OnInit {
           this.swal.error('Error al asignar', this.mensajeError(err));
         },
       });
+  }
+
+  /* ==================== MANTIS: sincronizar proyecto (solo Clientes) ==================== */
+
+  mantisProyectos: MantisProyecto[] = [];
+  mantisCargando = false;
+  mantisFiltro = '';
+  mantisFila: any = null;
+  mantisFilaAbierto = false;
+  mantisFilaSugerido: MantisProyecto | null = null;
+  mantisAplicando = false;
+  mantisBulkAbierto = false;
+  mantisAsignacion: Record<number, number | undefined> = {};
+  mantisAsignando: number | null = null;
+
+  /** Carga (una sola vez) la lista de proyectos de Mantis. */
+  private asegurarProyectosMantis(onReady?: () => void): void {
+    if (this.mantisProyectos.length) {
+      onReady?.();
+      return;
+    }
+    if (this.mantisCargando) return;
+    this.mantisCargando = true;
+    this.mantis.proyectos().subscribe({
+      next: (r) => {
+        this.mantisProyectos = r.proyectos ?? [];
+        this.mantisCargando = false;
+        onReady?.();
+      },
+      error: (e) => {
+        this.mantisCargando = false;
+        this.swal.error('Mantis', this.mensajeError(e));
+      },
+    });
+  }
+
+  /** Proyecto de Mantis cuyo nombre coincide con el del cliente. */
+  private proyectoQueCoincide(nombreCliente: string): MantisProyecto | null {
+    const palabras = this.normTexto(nombreCliente).split(' ').filter((w) => w.length > 2);
+    if (!palabras.length) return null;
+    return (
+      this.mantisProyectos.find((p) => {
+        const n = this.normTexto(p.name);
+        return palabras.some((w) => n.includes(w));
+      }) ?? null
+    );
+  }
+
+  /** Cliente cuyo nombre coincide con el del proyecto de Mantis. */
+  private clienteQueCoincide(nombreProyecto: string): any | null {
+    const palabras = this.normTexto(nombreProyecto).split(' ').filter((w) => w.length > 2);
+    if (!palabras.length) return null;
+    return (
+      this.filas.find((c) => {
+        const n = this.normTexto(c.name);
+        return palabras.some((w) => n.includes(w));
+      }) ?? null
+    );
+  }
+
+  get proyectosMantis(): MantisProyecto[] {
+    const q = this.normTexto(this.mantisFiltro);
+    if (!q) return this.mantisProyectos;
+    return this.mantisProyectos.filter(
+      (p) => this.normTexto(p.name).includes(q) || String(p.id).includes(this.mantisFiltro.trim()),
+    );
+  }
+
+  /* Variante por fila: asignar proyecto a UN cliente */
+  abrirSincroCliente(fila: any): void {
+    this.mantisFila = fila;
+    this.mantisFilaAbierto = true;
+    this.mantisFilaSugerido = null;
+    this.mantisFiltro = '';
+    this.asegurarProyectosMantis(() => {
+      this.mantisFilaSugerido = this.proyectoQueCoincide(fila?.name) ?? null;
+    });
+  }
+
+  cerrarSincroCliente(): void {
+    this.mantisFilaAbierto = false;
+    this.mantisFila = null;
+    this.mantisFilaSugerido = null;
+  }
+
+  asignarProyecto(proyecto: MantisProyecto): void {
+    if (!this.mantisFila) return;
+    this.mantisAplicando = true;
+    this.service.updateCliente(this.mantisFila.idClient, { idMantisProyect: proyecto.id }).subscribe({
+      next: () => {
+        this.mantisAplicando = false;
+        this.swal.exito(
+          'Proyecto Mantis asignado',
+          `${proyecto.name} (#${proyecto.id}) → ${this.mantisFila?.name ?? 'cliente'}.`,
+        );
+        this.mantisFilaAbierto = false;
+        this.mantisFila = null;
+        this.cargar();
+      },
+      error: (err) => {
+        this.mantisAplicando = false;
+        this.swal.error('Error al asignar', this.mensajeError(err));
+      },
+    });
+  }
+
+  /* Variante masiva: asignar proyectos a varios clientes */
+  abrirAsignarMantis(): void {
+    this.mantisBulkAbierto = true;
+    this.mantisAsignacion = {};
+    this.mantisFiltro = '';
+    this.asegurarProyectosMantis(() => {
+      for (const p of this.mantisProyectos) {
+        const c = this.clienteQueCoincide(p.name);
+        this.mantisAsignacion[p.id] = c ? c.idClient : undefined;
+      }
+    });
+  }
+
+  cerrarAsignarMantis(): void {
+    this.mantisBulkAbierto = false;
+    this.mantisAsignacion = {};
+  }
+
+  asignarProyectoMasivo(proyecto: MantisProyecto): void {
+    const idClient = this.mantisAsignacion[proyecto.id];
+    if (!idClient) {
+      this.swal.advertencia('Asignar proyecto', 'Seleccione a qué cliente corresponde este proyecto.');
+      return;
+    }
+    const c = this.filas.find((x) => x.idClient === idClient);
+    this.mantisAsignando = proyecto.id;
+    this.service.updateCliente(idClient, { idMantisProyect: proyecto.id }).subscribe({
+      next: () => {
+        this.mantisAsignando = null;
+        this.swal.exito('Proyecto asignado', `${proyecto.name} (#${proyecto.id}) → ${c?.name ?? 'cliente'}.`);
+        this.cargar();
+      },
+      error: (err) => {
+        this.mantisAsignando = null;
+        this.swal.error('Error al asignar', this.mensajeError(err));
+      },
+    });
   }
 
   setError(err: any): void {    const msg = err?.error?.message;

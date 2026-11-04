@@ -125,6 +125,16 @@
           <option *ngFor="let c of catalogos?.categorias" [ngValue]="c.id">{{ c.codigo ? c.codigo + ' - ' + c.nombre : c.nombre }}</option>
         </select>
       </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Desde</label>
+        <input type="date" [(ngModel)]="desde" name="fDesde"
+               class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Hasta</label>
+        <input type="date" [(ngModel)]="hasta" name="fHasta"
+               class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white" />
+      </div>
       <div class="flex items-center gap-4 pb-2">
         <label class="flex items-center gap-2 text-sm text-gray-600">
           <input type="checkbox" [(ngModel)]="soloMios" (change)="aplicarFiltros()" class="rounded" /> Mis tickets

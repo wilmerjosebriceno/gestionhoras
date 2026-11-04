@@ -34,4 +34,12 @@ export class Cliente {
 
   @Column({ name: 'id_mantis_proyect', type: 'integer', default: 0, nullable: true })
   idMantisProyect?: number;
+
+  /** Chat ID del grupo de Telegram del cliente (puede ser negativo). */
+  @Column({ name: 'telegram_chat_id', type: 'varchar', length: 50, nullable: true })
+  telegramChatId?: string;
+
+  /** Nombre del grupo de Telegram (solo para mostrar en la UI). */
+  @Column({ name: 'telegram_grupo', type: 'varchar', length: 100, nullable: true })
+  telegramGrupo?: string;
 }

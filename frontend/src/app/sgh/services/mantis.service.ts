@@ -55,6 +55,10 @@ export class MantisService {
     return this.http.get<any>(`${this.api}/filtros`);
   }
 
+  proyectos(): Observable<{ proyectos: MantisProyecto[] }> {
+    return this.http.get<any>(`${this.api}/proyectos`);
+  }
+
   consultar(dto: any): Observable<{ total: number; issues: MantisIssueView[] }> {
     return this.http.post<any>(`${this.api}/consultar`, dto);
   }

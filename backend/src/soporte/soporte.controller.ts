@@ -33,6 +33,7 @@ import {
   EnviarCorreoIncidenciaDto,
   EnviarMantisDto,
   EnviarSeguimientoDto,
+  EnviarTelegramDto,
   NotificarCierreDto,
   OverridePriorityDto,
   QueryTicketsDto,
@@ -163,6 +164,17 @@ export class SoporteController {
     @Req() req: Request,
   ) {
     return this.soporte.enviarIncidenciaCorreo(Number(id), dto, gestorDe(req));
+  }
+
+  /** Enviar el seguimiento del ticket al grupo de Telegram del cliente */
+  @Post('tickets/:id/telegram')
+  @RequierePermiso({ sistema: 'SOP', pagina: 'tickets', permiso: 'actualizar' })
+  enviarTelegram(
+    @Param('id') id: string,
+    @Body() dto: EnviarTelegramDto,
+    @Req() req: Request,
+  ) {
+    return this.soporte.enviarTelegramCliente(Number(id), dto, gestorDe(req));
   }
 
   /** Usuarios de Mantis con acceso a un proyecto (para elegir el responsable) */

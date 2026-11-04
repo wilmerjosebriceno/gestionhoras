@@ -424,6 +424,11 @@ export class SoporteService {
     return this.http.post<any>(`${this.api}/tickets/${id}/notificar`, payload);
   }
 
+  /** Envía el seguimiento del ticket al grupo de Telegram del cliente. */
+  enviarTelegram(id: number, payload: any = {}): Observable<any> {
+    return this.http.post<any>(`${this.api}/tickets/${id}/telegram`, payload);
+  }
+
   /**
    * Cierra el ticket porque el caso está cerrado en Mantis: crea la
    * conversación de cierre, cierra el ticket y notifica al cliente.
