@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { CotizacionesService } from '../services/cotizaciones.service';
+import { CotizacionesService, CotEmailContacto } from '../services/cotizaciones.service';
 import { CotVencimientoAlertService } from '../services/cot-vencimiento-alert.service';
 import { Budget, ESTADOS_BUDGET } from '../models/cotizacion.model';
 import { SwalService } from '../../core/services/swal.service';
@@ -26,6 +26,7 @@ export class CotizacionesListComponent implements OnInit {
 
   // Copias ocultas (BCC)
   emailsCopia: string[] = [];
+  contactosCopia: CotEmailContacto[] = [];
   puedeAdministrarEmails = false;
 
   // Paginación
@@ -79,8 +80,15 @@ export class CotizacionesListComponent implements OnInit {
   /** Correos en BCC configurados para cotizaciones. */
   private cargarEmailsCopia(): void {
     this.service.emailsCopia().subscribe({
-      next: (r) => (this.emailsCopia = r.emails ?? []),
-      error: () => (this.emailsCopia = []),
+      next: (r) => {
+        this.contactosCopia =
+          r.contactos ?? (r.emails ?? []).map((email) => ({ email }));
+        this.emailsCopia = this.contactosCopia.map((c) => c.email);
+      },
+      error: () => {
+        this.contactosCopia = [];
+        this.emailsCopia = [];
+      },
     });
   }
 

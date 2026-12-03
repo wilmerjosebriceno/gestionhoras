@@ -7,6 +7,7 @@ CREATE SCHEMA IF NOT EXISTS sgh;
 CREATE TABLE IF NOT EXISTS sgh.email (
   id_email         serial PRIMARY KEY,
   email            varchar(254) NOT NULL,
+  celular          varchar(50),
   envio_soporte    smallint NOT NULL DEFAULT 0,
   envio_cotizacion smallint NOT NULL DEFAULT 0,
   activo           smallint NOT NULL DEFAULT 1,
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS sgh.email (
   CONSTRAINT ck_sgh_email_activo     CHECK (activo           IN (0, 1))
 );
 
+ALTER TABLE sgh.email ADD COLUMN IF NOT EXISTS celular varchar(50);
 ALTER TABLE sgh.email ADD COLUMN IF NOT EXISTS activo smallint NOT NULL DEFAULT 1;
 ALTER TABLE sgh.email ADD COLUMN IF NOT EXISTS creado_en timestamptz NOT NULL DEFAULT now();
 ALTER TABLE sgh.email ADD COLUMN IF NOT EXISTS actualizado_en timestamptz NOT NULL DEFAULT now();

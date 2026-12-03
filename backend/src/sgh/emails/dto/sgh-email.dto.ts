@@ -20,6 +20,11 @@ export class CrearSghEmailDto {
   email: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  celular?: string;
+
+  @IsOptional()
   @IsIn([0, 1], { message: 'envio_soporte debe ser 0 o 1' })
   envio_soporte?: number;
 
@@ -34,6 +39,11 @@ export class ActualizarSghEmailDto {
   @IsEmail({}, { message: 'email invalido' })
   @MaxLength(254)
   email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  celular?: string;
 
   @IsOptional()
   @IsIn([0, 1], { message: 'envio_soporte debe ser 0 o 1' })

@@ -8,6 +8,7 @@ import { CotDtBudget } from './entities/cot-dt-budget.entity';
 import { CotClient } from './entities/cot-client.entity';
 import { CotEmpresa } from './entities/cot-empresa.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
+import { SghEmailService } from '../sgh/emails/sgh-email.service';
 
 @Injectable()
 export class PdfCotizacionService {
@@ -21,6 +22,7 @@ export class PdfCotizacionService {
     @InjectRepository(CotClient) private readonly clientRepo: Repository<CotClient>,
     @InjectRepository(CotEmpresa) private readonly empresaRepo: Repository<CotEmpresa>,
     @InjectRepository(Usuario) private readonly userRepo: Repository<Usuario>,
+    private readonly emails: SghEmailService,
   ) {}
 
   private getPrinter(): any {
@@ -145,6 +147,7 @@ export class PdfCotizacionService {
     const empresa = await this.empresaRepo.findOne({ where: { idEmpresa: cot.idEmpresa ?? 0 } });
     const cliente = cot.client || (await this.clientRepo.findOne({ where: { idClient: cot.idClient } as any }));
     const logo = this.leerLogo(empresa);
+    const telefonos = await this.emails.telefonosCotizacion();
 
     // Firmante: el usuario que registró la cotización (login en cot_budget.usuario)
     const firmante = cot.usuario ? await this.userRepo.findOne({ where: { login: cot.usuario } }) : null;
@@ -248,6 +251,19 @@ export class PdfCotizacionService {
             ].filter(Boolean)},
           ],
         },
+
+        // Teléfonos del catálogo de copias de cotización
+        ...(telefonos.length
+          ? [
+              {
+                text: `Teléfonos de contacto: ${telefonos.join('  ·  ')}`,
+                fontSize: 9,
+                bold: true,
+                color: '#1e3a8a',
+                margin: [0, 6, 0, 0],
+              },
+            ]
+          : []),
 
         // Tabla de detalle
         { text: 'DETALLE DE LA COTIZACIÓN', style: 'seccion', margin: [0, 10, 0, 3] },

@@ -18,6 +18,9 @@ export class SghEmail {
   @Column({ name: 'email', type: 'varchar', length: 254 })
   email: string;
 
+  @Column({ name: 'celular', type: 'varchar', length: 50, nullable: true })
+  celular?: string | null;
+
   @Column({ name: 'envio_soporte', type: 'smallint', default: 0 })
   envioSoporte: number;
 

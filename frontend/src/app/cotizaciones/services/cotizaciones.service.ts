@@ -4,6 +4,11 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CotClient, CotRegion, CotTemplate, CotEmpresa, CotTasaIva, Budget, CotVencidas, CotRangoUsuario, CotTarifa } from '../models/cotizacion.model';
 
+export interface CotEmailContacto {
+  email: string;
+  celular?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CotizacionesService {
   private api = `${environment.apiUrl}/cotizaciones`;
@@ -197,8 +202,8 @@ export class CotizacionesService {
   }
 
   /** Correos que reciben copia oculta en cada cotización. */
-  emailsCopia(): Observable<{ emails: string[] }> {
-    return this.http.get<{ emails: string[] }>(`${this.api}/emails-copia`);
+  emailsCopia(): Observable<{ emails: string[]; contactos?: CotEmailContacto[] }> {
+    return this.http.get<{ emails: string[]; contactos?: CotEmailContacto[] }>(`${this.api}/emails-copia`);
   }
 
   /** Indicadores del dashboard de cotizaciones. */

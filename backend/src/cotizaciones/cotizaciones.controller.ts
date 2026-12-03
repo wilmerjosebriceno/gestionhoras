@@ -240,7 +240,11 @@ export class CotizacionesController {
   @RequierePermiso({ sistema: 'COT', pagina: 'cotizaciones' })
   @ApiOperation({ summary: 'Correos en copia oculta para cotizaciones' })
   async emailsCopia() {
-    return { emails: await this.emails.bcc('cotizacion') };
+    const contactos = await this.emails.contactosCotizacion();
+    return {
+      emails: contactos.map((c) => c.email),
+      contactos,
+    };
   }
   @Get(':id')
   @ApiOperation({ summary: 'Detalle de cotización' })

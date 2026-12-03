@@ -9,6 +9,11 @@ import { Raw, Repository } from 'typeorm';
 import { SghEmail } from './entities/sgh-email.entity';
 import { ActualizarSghEmailDto, CrearSghEmailDto } from './dto/sgh-email.dto';
 
+export interface SghEmailContacto {
+  email: string;
+  celular: string | null;
+}
+
 @Injectable()
 export class SghEmailService {
   constructor(
@@ -18,6 +23,11 @@ export class SghEmailService {
 
   private normalizar(email: string): string {
     return String(email || '').trim().toLowerCase();
+  }
+
+  private normalizarCelular(valor?: string): string | null {
+    const celular = String(valor ?? '').trim();
+    return celular || null;
   }
 
   private async existe(email: string, excluirId?: number): Promise<boolean> {
@@ -49,6 +59,7 @@ export class SghEmailService {
 
     const fila = this.repo.create({
       email,
+      celular: this.normalizarCelular(dto.celular),
       envioSoporte: dto.envio_soporte ?? 0,
       envioCotizacion: dto.envio_cotizacion ?? 0,
       activo: 1,
@@ -79,6 +90,9 @@ export class SghEmailService {
         throw new ConflictException(`El correo ${email} ya existe`);
       }
       fila.email = email;
+    }
+    if (dto.celular !== undefined) {
+      fila.celular = this.normalizarCelular(dto.celular);
     }
     if (dto.envio_soporte !== undefined) fila.envioSoporte = dto.envio_soporte;
     if (dto.envio_cotizacion !== undefined) {
@@ -123,6 +137,43 @@ export class SghEmailService {
       if (!email || vistos.has(email)) continue;
       vistos.add(email);
       salida.push(email);
+    }
+    return salida;
+  }
+
+  /**
+   * Contactos activos que reciben copia en cotizaciones.
+   * Devuelve correo y celular para la tarjeta de Cotizaciones y el PDF.
+   */
+  async contactosCotizacion(): Promise<SghEmailContacto[]> {
+    const filas = await this.repo.find({
+      where: { activo: 1, envioCotizacion: 1 },
+      order: { email: 'ASC' },
+    });
+
+    const vistos = new Set<string>();
+    const salida: SghEmailContacto[] = [];
+    for (const f of filas) {
+      const email = this.normalizar(f.email);
+      if (!email || vistos.has(email)) continue;
+      vistos.add(email);
+      salida.push({
+        email,
+        celular: String(f.celular || '').trim() || null,
+      });
+    }
+    return salida;
+  }
+
+  /** Teléfonos únicos de los contactos de cotización (para el PDF). */
+  async telefonosCotizacion(): Promise<string[]> {
+    const contactos = await this.contactosCotizacion();
+    const vistos = new Set<string>();
+    const salida: string[] = [];
+    for (const c of contactos) {
+      if (!c.celular || vistos.has(c.celular)) continue;
+      vistos.add(c.celular);
+      salida.push(c.celular);
     }
     return salida;
   }

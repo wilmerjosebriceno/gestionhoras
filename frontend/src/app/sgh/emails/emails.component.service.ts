@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 export interface SghEmail {
   idEmail: number;
   email: string;
+  celular?: string | null;
   envioSoporte: number;
   envioCotizacion: number;
   activo: number;
@@ -15,12 +16,14 @@ export interface SghEmail {
 
 export interface CrearSghEmail {
   email: string;
+  celular?: string;
   envio_soporte: number;
   envio_cotizacion: number;
 }
 
 export interface ActualizarSghEmail {
   email?: string;
+  celular?: string;
   envio_soporte?: number;
   envio_cotizacion?: number;
   activo?: number;

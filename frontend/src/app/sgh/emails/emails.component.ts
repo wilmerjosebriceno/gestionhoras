@@ -7,6 +7,7 @@ import {
 
 interface FormEmail {
   email: string;
+  celular: string;
   soporte: boolean;
   cotizacion: boolean;
   activo: boolean;
@@ -51,7 +52,11 @@ export class EmailsComponent implements OnInit {
   get filtradas(): SghEmail[] {
     const t = this.filtro.trim().toLowerCase();
     if (!t) return this.emails;
-    return this.emails.filter((e) => e.email.toLowerCase().includes(t));
+    return this.emails.filter(
+      (e) =>
+        e.email.toLowerCase().includes(t) ||
+        String(e.celular || '').toLowerCase().includes(t),
+    );
   }
 
   get activos(): number {
@@ -75,6 +80,7 @@ export class EmailsComponent implements OnInit {
     this.editando = e.idEmail;
     this.form = {
       email: e.email,
+      celular: e.celular || '',
       soporte: e.envioSoporte === 1,
       cotizacion: e.envioCotizacion === 1,
       activo: e.activo === 1,
@@ -94,6 +100,7 @@ export class EmailsComponent implements OnInit {
 
     const payload = {
       email,
+      celular: this.form.celular.trim(),
       envio_soporte: this.form.soporte ? 1 : 0,
       envio_cotizacion: this.form.cotizacion ? 1 : 0,
     };
@@ -151,7 +158,13 @@ export class EmailsComponent implements OnInit {
   }
 
   private nuevoForm(): FormEmail {
-    return { email: '', soporte: false, cotizacion: false, activo: true };
+    return {
+      email: '',
+      celular: '',
+      soporte: false,
+      cotizacion: false,
+      activo: true,
+    };
   }
 
   private error(titulo: string, e: any): void {

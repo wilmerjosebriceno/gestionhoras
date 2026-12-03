@@ -17,6 +17,7 @@ CREATE SCHEMA IF NOT EXISTS sgh;
 CREATE TABLE sgh.email (
   id_email         serial PRIMARY KEY,
   email            varchar(254) NOT NULL,
+  celular          varchar(50),
   envio_soporte    smallint NOT NULL DEFAULT 0,
   envio_cotizacion smallint NOT NULL DEFAULT 0,
   activo           smallint NOT NULL DEFAULT 1,
@@ -35,6 +36,7 @@ Decisiones aplicadas:
 | Auditoría | `activo`, `creado_en`, `actualizado_en` |
 | Baja | lógica (`activo = 0`), conserva historial |
 | Flags | ambos pueden estar en `0` |
+| Celular | `varchar(50)`, opcional e informativo |
 | Mayúsculas | correo normalizado y único por `lower(email)` |
 
 Migración: `backend/src/migrations/1980000000000-sgh-email.sql`.
@@ -55,7 +57,12 @@ Además, `SghEmailSchemaService` crea/verifica el esquema al arrancar.
 `GET /cotizaciones/emails-copia` devuelve:
 
 ```json
-{ "emails": ["calidad@sigesp.com.ve"] }
+{
+  "emails": ["calidad@sigesp.com.ve"],
+  "contactos": [
+    { "email": "calidad@sigesp.com.ve", "celular": "0414-1234567" }
+  ]
+}
 ```
 
 ---
@@ -71,6 +78,9 @@ Además, `SghEmailSchemaService` crea/verifica el esquema al arrancar.
 - Se agrega `bcc` al `sendMail`, excluyendo al destinatario principal.
 - La respuesta del envío incluye `bcc` (cantidad) y el historial registra
   “copia oculta a N correo(s)”.
+- El PDF de la cotización incluye `Teléfonos de contacto:` con los `celular`
+  únicos de los contactos activos con `envio_cotizacion = 1`
+  (`PdfCotizacionService` → `SghEmailService.telefonosCotizacion()`).
 
 ### Soporte
 
@@ -95,16 +105,18 @@ Además, `SghEmailSchemaService` crea/verifica el esquema al arrancar.
 
 Ruta `/sgh/emails` · menú **SGH → Catálogos → Correos de copia**.
 
-- Tarjeta centrada `max-w-4xl`.
-- Formulario: correo + toggles Cotizaciones/Soporte + activo.
-- Tabla con indicadores, editar, desactivar y reactivar.
+- Tarjeta centrada `max-w-5xl`.
+- Formulario: correo + celular + toggles Cotizaciones/Soporte + activo.
+- Tabla con correo, celular, indicadores, editar, desactivar y reactivar.
 - Contadores de activos y de cada flujo.
 
 ### Tarjeta en Cotizaciones
 
 - Centrada `max-w-3xl`, arriba de la lista.
 - Muestra los correos activos con `envio_cotizacion = 1` como chips.
-- Texto: “Se envían en copia oculta (BCC); el cliente no ve estas direcciones.”
+- Cada chip incluye el celular cuando existe (`· Tel: ...`).
+- Texto: “Se envían en copia oculta (BCC); el cliente no ve estas direcciones.
+  Los teléfonos se muestran en la cotización para que el cliente pueda llamar.”
 - Enlace **Administrar en Gestión de Horas** solo para admin o usuarios con
   `SGH/emails`.
 - Si no hay correos, muestra “No hay correos configurados para cotizaciones.”
@@ -120,9 +132,13 @@ respuestas incluyen `bcc` con la cantidad.
 
 | Prueba | Resultado |
 |---|---|
-| Tabla `sgh.email` | creada con 7 columnas e índice único |
+| Tabla `sgh.email` | creada con 8 columnas e índice único |
 | Crear correo solo cotización | OK |
 | Crear correo con ambos flags | OK |
+| Crear/editar celular | OK; se guarda y se muestra |
+| Limpiar celular | queda en `NULL` |
+| Celular mayor a 50 caracteres | **400** |
+| PDF de cotización | muestra `Teléfonos de contacto` con los celulares activos |
 | Correo duplicado con mayúsculas | **409** |
 | Correo inválido | **400** |
 | Ambos flags en 0 | permitido |
