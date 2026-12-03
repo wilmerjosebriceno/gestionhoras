@@ -1316,7 +1316,8 @@ export class SoporteService {
         agente,
         'notificacion_cliente',
         null,
-        `${asunto} -> ${destinatario}`,
+        `${asunto} -> ${destinatario}` +
+          (envio.bcc ? ` (BCC: ${envio.bcc})` : ''),
       );
     });
 
@@ -1327,6 +1328,7 @@ export class SoporteService {
       simulado: envio.simulado,
       destinatario,
       cc: opciones.cc ?? null,
+      bcc: envio.bcc,
       asunto,
       mensajesIncluidos: mensajes.length,
       ticket: this.aRespuesta(await this.buscarPorId(id)),
@@ -1556,7 +1558,8 @@ export class SoporteService {
         null,
         `${asunto} -> ${destinatario} (${adjuntos.length} adjunto(s)` +
           (faltantes.length ? `, ${faltantes.length} no disponible(s)` : '') +
-          `)`,
+          `)` +
+          (envio.bcc ? ` (BCC: ${envio.bcc})` : ''),
       );
     });
 
@@ -1569,6 +1572,7 @@ export class SoporteService {
       enviado: envio.enviado,
       simulado: envio.simulado,
       destinatario,
+      bcc: envio.bcc,
       asunto,
       adjuntos: adjuntos.length,
       adjuntosFaltantes: faltantes.length,
@@ -1685,7 +1689,8 @@ export class SoporteService {
         `${asunto} -> ${destinatario} (${mensajes.length} comentario(s)` +
           (dto.incluirAdjuntos ? `, ${adjuntos.length} adjunto(s)` : '') +
           (faltantes.length ? `, ${faltantes.length} no disponible(s)` : '') +
-          `)`,
+          `)` +
+          (envio.bcc ? ` (BCC: ${envio.bcc})` : ''),
       );
     });
 
@@ -1700,6 +1705,7 @@ export class SoporteService {
       enviado: envio.enviado,
       simulado: envio.simulado,
       destinatario,
+      bcc: envio.bcc,
       asunto,
       mensajesIncluidos: mensajes.length,
       adjuntos: adjuntos.length,

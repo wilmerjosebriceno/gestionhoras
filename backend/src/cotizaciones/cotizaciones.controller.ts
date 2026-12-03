@@ -4,6 +4,8 @@ import { Response } from 'express';
 import { CotizacionesService } from './cotizaciones.service';
 import { PdfCotizacionService } from './pdf-cotizacion.service';
 import { MailService } from './mail.service';
+import { SghEmailService } from '../sgh/emails/sgh-email.service';
+import { RequierePermiso } from '../common/decorators/requiere-permiso.decorator';
 import { CreateBudgetDto } from './dto/budget.dto';
 import { CreateCotClientDto, CreateRegionDto, CreateCotTemplateDto, CreateEmpresaDto, CreateTasaIvaDto, CreateRangoUsuarioDto, CreateTarifaDto } from './dto/master.dto';
 
@@ -15,6 +17,7 @@ export class CotizacionesController {
     private readonly service: CotizacionesService,
     private readonly pdf: PdfCotizacionService,
     private readonly mail: MailService,
+    private readonly emails: SghEmailService,
   ) {}
 
   /* ---- Clientes ---- */
@@ -233,6 +236,12 @@ export class CotizacionesController {
       diasPorVencer ? Number(diasPorVencer) : 5,
     );
   }
+  @Get('emails-copia')
+  @RequierePermiso({ sistema: 'COT', pagina: 'cotizaciones' })
+  @ApiOperation({ summary: 'Correos en copia oculta para cotizaciones' })
+  async emailsCopia() {
+    return { emails: await this.emails.bcc('cotizacion') };
+  }
   @Get(':id')
   @ApiOperation({ summary: 'Detalle de cotización' })
   obtener(@Param('id', ParseIntPipe) id: number) {
@@ -296,9 +305,12 @@ export class CotizacionesController {
     const buf = await this.pdf.generarPdf(id);
     const asunto = `Cotización ${cot.codeBudget} - ${cot.client?.nameClient || ''}`;
     const texto = `Estimados señores,\n\nAdjuntamos la cotización ${cot.codeBudget}.\n\nSaludos cordiales.`;
-    await this.mail.enviarCotizacion(email, asunto, texto, buf, `cotizacion-${cot.codeBudget}.pdf`);
-    await this.service.registrarHistorial(id, `Cotización enviada por correo a ${email}`, (cot as any).usuario);
-    return { enviado: true, email };
+    const envio = await this.mail.enviarCotizacion(email, asunto, texto, buf, `cotizacion-${cot.codeBudget}.pdf`);
+    const detalle =
+      `Cotización enviada por correo a ${email}` +
+      (envio.bcc ? ` · copia oculta a ${envio.bcc} correo(s)` : '');
+    await this.service.registrarHistorial(id, detalle, (cot as any).usuario);
+    return { enviado: true, email, bcc: envio.bcc };
   }
 
   @Delete(':id')

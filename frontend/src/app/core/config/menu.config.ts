@@ -78,6 +78,7 @@ export const MENUS: ModuleMenu[] = [
           { label: 'Tipos de Actividad', route: '/sgh/catalogos/tipos' },
           { label: 'Usuarios SGH', route: '/sgh/catalogos/usuarios' },
           { label: 'Logos de Empresa', route: '/sgh/logos' },
+          { label: 'Correos de copia', route: '/sgh/emails' },
         ],
       },
     ],
@@ -136,6 +137,48 @@ export const MENUS: ModuleMenu[] = [
         items: [
           { label: 'Recursos', route: '/gpi/recursos' },
           { label: 'Roles', route: '/gpi/roles' },
+        ],
+      },
+    ],
+  },
+  {
+    sistema: 'GCD',
+    titulo: 'Gestión de Cambios',
+    grupos: [
+      {
+        label: 'Procesos',
+        items: [
+          { label: 'Dashboard', route: '/gcd/dashboard' },
+          { label: 'Cambios', route: '/gcd/cambios' },
+          { label: 'Versiones / Releases', route: '/gcd/versiones' },
+          { label: 'Base de Conocimiento', route: '/gcd/documentacion' },
+        ],
+      },
+      {
+        label: 'Catálogos',
+        items: [
+          { label: 'Módulos y Procesos', route: '/gcd/catalogos' },
+          { label: 'Personas y Roles', route: '/gcd/catalogos' },
+        ],
+      },
+    ],
+  },
+  {
+    sistema: 'GII',
+    titulo: 'Gestión de Impacto',
+    grupos: [
+      {
+        label: 'Procesos',
+        items: [
+          { label: 'Consulta de Impacto', route: '/gii/impacto' },
+          { label: 'Incidencias', route: '/gii/incidencias' },
+          { label: 'Métricas', route: '/gii/metricas' },
+        ],
+      },
+      {
+        label: 'Administración',
+        items: [
+          { label: 'Grafo y Relaciones', route: '/gii/admin' },
         ],
       },
     ],

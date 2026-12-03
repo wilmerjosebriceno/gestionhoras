@@ -1,0 +1,207 @@
+<div class="space-y-4">
+  <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando cambio…</div>
+
+  <ng-container *ngIf="!cargando && cambio">
+    <!-- Encabezado -->
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <button (click)="volver()" class="text-sm text-blue-600 hover:underline mb-2">← Volver a cambios</button>
+        <h1 class="text-xl font-bold text-gray-800">
+          <span class="font-mono text-gray-500">{{ cambio.codigo }}</span> — {{ cambio.titulo }}
+        </h1>
+        <div class="flex items-center gap-2 mt-1 flex-wrap">
+          <span class="px-2 py-0.5 rounded-full text-xs" [class]="claseTipo(cambio.tipo)">{{ etiquetaTipo(cambio.tipo) }}</span>
+          <span class="px-2 py-0.5 rounded-full text-xs" [class]="claseEstado(cambio.estado)">{{ etiquetaEstado(cambio.estado) }}</span>
+          <span class="text-xs text-gray-500">Prioridad {{ etiquetaPrioridad(cambio.prioridad || 'media') }}</span>
+        </div>
+      </div>
+      <!-- Acciones de transición -->
+      <div class="flex flex-wrap gap-2">
+        <button *ngFor="let a of acciones()" (click)="ejecutar(a)" class="px-3 py-1.5 text-sm rounded-lg text-white {{ a.clase }}">
+          {{ a.label }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="flex gap-1 border-b border-gray-200">
+      <button (click)="tab = 'info'" class="px-4 py-2 text-sm font-medium border-b-2"
+              [class.border-blue-600]="tab === 'info'" [class.text-blue-600]="tab === 'info'" [class.text-gray-500]="tab !== 'info'">Información</button>
+      <button (click)="tab = 'doc'" class="px-4 py-2 text-sm font-medium border-b-2"
+              [class.border-blue-600]="tab === 'doc'" [class.text-blue-600]="tab === 'doc'" [class.text-gray-500]="tab !== 'doc'">Documentación</button>
+      <button (click)="tab = 'validaciones'" class="px-4 py-2 text-sm font-medium border-b-2"
+              [class.border-blue-600]="tab === 'validaciones'" [class.text-blue-600]="tab === 'validaciones'" [class.text-gray-500]="tab !== 'validaciones'">Validaciones</button>
+      <button (click)="tab = 'bitacora'" class="px-4 py-2 text-sm font-medium border-b-2"
+              [class.border-blue-600]="tab === 'bitacora'" [class.text-blue-600]="tab === 'bitacora'" [class.text-gray-500]="tab !== 'bitacora'">Bitácora</button>
+      <button (click)="tab = 'mantis'; cargarMantis()" class="px-4 py-2 text-sm font-medium border-b-2"
+              [class.border-blue-600]="tab === 'mantis'" [class.text-blue-600]="tab === 'mantis'" [class.text-gray-500]="tab !== 'mantis'">Mantis</button>
+    </div>
+
+    <!-- Información -->
+    <div *ngIf="tab === 'info'" class="bg-white rounded-xl border border-gray-200 p-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Título *</label>
+          <input [(ngModel)]="form.titulo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Tipo</label>
+          <select [(ngModel)]="form.tipo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+            <option *ngFor="let t of tipos" [value]="t">{{ etiquetaTipo(t) }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Prioridad</label>
+          <select [(ngModel)]="form.prioridad" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+            <option *ngFor="let p of prioridades" [value]="p">{{ etiquetaPrioridad(p) }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Versión</label>
+          <select [(ngModel)]="form.idVersion" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+            <option [ngValue]="null">— Sin asignar —</option>
+            <option *ngFor="let v of versiones" [ngValue]="v.id_version">{{ v.numero }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Módulo ERP</label>
+          <select [(ngModel)]="form.idModulo" (ngModelChange)="form.idProceso = null" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+            <option [ngValue]="null">— Sin asignar —</option>
+            <option *ngFor="let m of modulos" [ngValue]="m.id_modulo">{{ m.nombre }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Proceso</label>
+          <select [(ngModel)]="form.idProceso" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+            <option [ngValue]="null">— Sin asignar —</option>
+            <option *ngFor="let p of procesosDelModulo()" [ngValue]="p.id_proceso">{{ p.nombre }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Desarrollador</label>
+          <select [(ngModel)]="form.idDesarrollador" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+            <option [ngValue]="null">— Sin asignar —</option>
+            <option *ngFor="let p of personas" [ngValue]="p.id_persona">{{ p.nombre }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Caso Mantis</label>
+          <input [(ngModel)]="form.casoMantis" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Descripción</label>
+          <textarea rows="3" [(ngModel)]="form.descripcion" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Objetivo</label>
+          <textarea rows="2" [(ngModel)]="form.objetivo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Condiciones previas</label>
+          <textarea rows="2" [(ngModel)]="form.condicionesPrevias" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Condiciones posteriores</label>
+          <textarea rows="2" [(ngModel)]="form.condicionesPosteriores" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button (click)="guardarInfo()" [disabled]="guardandoInfo"
+                class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">
+          {{ guardandoInfo ? 'Guardando…' : 'Guardar información' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Documentación -->
+    <div *ngIf="tab === 'doc'" class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Documentación</h2>
+        <button *ngIf="!docPublicada()" (click)="publicarDoc()" class="px-3 py-1.5 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Publicar</button>
+        <span *ngIf="docPublicada()" class="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700">Publicada</span>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Título del documento</label>
+        <input [(ngModel)]="doc.titulo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Contenido (qué cambia, pasos de uso, impacto)</label>
+        <textarea rows="10" [(ngModel)]="doc.contenido" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 font-mono"></textarea>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-gray-700">
+        <input type="checkbox" [(ngModel)]="docPublicar" /> Publicar al guardar
+      </label>
+      <div class="flex gap-2">
+        <button (click)="guardarDoc()" [disabled]="guardandoDoc"
+                class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">
+          {{ guardandoDoc ? 'Guardando…' : 'Guardar documentación' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Validaciones -->
+    <div *ngIf="tab === 'validaciones'" class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div *ngIf="!cambio.validaciones?.length" class="p-8 text-center text-gray-400 text-sm">Sin validaciones registradas.</div>
+      <table *ngIf="cambio.validaciones?.length" class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+            <th class="px-4 py-2">Tipo</th>
+            <th class="px-4 py-2">Responsable</th>
+            <th class="px-4 py-2">Resultado</th>
+            <th class="px-4 py-2">Comentario</th>
+            <th class="px-4 py-2">Fecha</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let v of cambio.validaciones">
+            <td class="px-4 py-2 text-gray-700">{{ v.tipo === 'tester' ? 'Tester' : 'Gerencia' }}</td>
+            <td class="px-4 py-2 text-gray-700">{{ v.persona_nombre || '—' }}</td>
+            <td class="px-4 py-2">
+              <span class="px-2 py-0.5 rounded-full text-xs"
+                    [class.bg-emerald-100]="v.resultado === 'aprobado'" [class.text-emerald-700]="v.resultado === 'aprobado'"
+                    [class.bg-red-100]="v.resultado === 'rechazado'" [class.text-red-700]="v.resultado === 'rechazado'">
+                {{ v.resultado === 'aprobado' ? 'Aprobado' : 'Rechazado' }}
+              </span>
+            </td>
+            <td class="px-4 py-2 text-gray-600">{{ v.comentario || '—' }}</td>
+            <td class="px-4 py-2 text-gray-600">{{ v.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Bitácora -->
+    <div *ngIf="tab === 'bitacora'" class="bg-white rounded-xl border border-gray-200 p-4">
+      <div *ngIf="!cambio.bitacora?.length" class="text-center text-gray-400 text-sm">Sin movimientos.</div>
+      <ol *ngIf="cambio.bitacora?.length" class="relative border-l border-gray-200 ml-3 space-y-4">
+        <li *ngFor="let b of cambio.bitacora" class="ml-6">
+          <span class="absolute -left-1.5 w-3 h-3 bg-blue-500 rounded-full mt-1"></span>
+          <div class="text-sm text-gray-800 font-medium">{{ b.accion }}</div>
+          <div class="text-xs text-gray-500">
+            {{ b.persona_nombre || 'Sistema' }} · {{ b.fecha | date: 'dd/MM/yyyy HH:mm' }}
+            <span *ngIf="b.estado_desde || b.estado_hasta" class="text-gray-400">
+              ({{ etiquetaEstado(b.estado_desde) }} → {{ etiquetaEstado(b.estado_hasta) }})
+            </span>
+          </div>
+          <div *ngIf="b.comentario" class="text-sm text-gray-600 mt-1">{{ b.comentario }}</div>
+        </li>
+      </ol>
+    </div>
+
+    <!-- Mantis -->
+    <div *ngIf="tab === 'mantis'" class="bg-white rounded-xl border border-gray-200 p-4">
+      <div *ngIf="!cambio.caso_mantis" class="text-gray-500 text-sm">Este cambio no tiene un caso Mantis vinculado.</div>
+      <div *ngIf="cambio.caso_mantis && cargandoMantis" class="text-gray-400 text-sm">Consultando Mantis…</div>
+      <div *ngIf="cambio.caso_mantis && !cargandoMantis && mantis">
+        <div *ngIf="mantis.error" class="text-amber-600 text-sm">{{ mantis.error }}</div>
+        <div *ngIf="!mantis.error" class="space-y-2">
+          <div class="text-sm"><span class="text-gray-500">Incidencia:</span> #{{ mantis.id }}</div>
+          <div class="text-sm"><span class="text-gray-500">Resumen:</span> {{ mantis.summary }}</div>
+          <div class="text-sm"><span class="text-gray-500">Estado:</span> {{ mantis.status }}</div>
+          <div class="text-sm"><span class="text-gray-500">Asignado:</span> {{ mantis.handler }}</div>
+          <a *ngIf="mantis.url" [href]="mantis.url" target="_blank" rel="noopener" class="text-blue-600 hover:underline text-sm">Abrir en Mantis →</a>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

@@ -1,0 +1,201 @@
+<div class="space-y-6">
+  <div>
+    <h1 class="text-xl font-bold text-gray-800">Catálogos</h1>
+    <p class="text-sm text-gray-500">Módulos del ERP, procesos, personas y roles del módulo GCD.</p>
+  </div>
+
+  <!-- Pestañas -->
+  <div class="flex gap-1 border-b border-gray-200">
+    <button (click)="tab = 'modulos'" class="px-4 py-2 text-sm font-medium border-b-2"
+            [class.border-blue-600]="tab === 'modulos'" [class.text-blue-600]="tab === 'modulos'" [class.text-gray-500]="tab !== 'modulos'">Módulos</button>
+    <button (click)="tab = 'procesos'" class="px-4 py-2 text-sm font-medium border-b-2"
+            [class.border-blue-600]="tab === 'procesos'" [class.text-blue-600]="tab === 'procesos'" [class.text-gray-500]="tab !== 'procesos'">Procesos</button>
+    <button (click)="tab = 'personas'" class="px-4 py-2 text-sm font-medium border-b-2"
+            [class.border-blue-600]="tab === 'personas'" [class.text-blue-600]="tab === 'personas'" [class.text-gray-500]="tab !== 'personas'">Personas</button>
+    <button (click)="tab = 'roles'" class="px-4 py-2 text-sm font-medium border-b-2"
+            [class.border-blue-600]="tab === 'roles'" [class.text-blue-600]="tab === 'roles'" [class.text-gray-500]="tab !== 'roles'">Roles</button>
+  </div>
+
+  <!-- Módulos -->
+  <div *ngIf="tab === 'modulos'" class="space-y-4">
+    <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <h2 class="font-semibold text-gray-800">{{ formModulo.id ? 'Editar módulo' : 'Nuevo módulo' }}</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Código *</label>
+          <input [(ngModel)]="formModulo.codigo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" placeholder="FIN" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Nombre *</label>
+          <input [(ngModel)]="formModulo.nombre" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" placeholder="Finanzas" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Descripción</label>
+          <textarea rows="2" [(ngModel)]="formModulo.descripcion" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+      </div>
+      <button (click)="guardarModulo()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Guardar</button>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+            <th class="px-4 py-2">Código</th><th class="px-4 py-2">Nombre</th><th class="px-4 py-2">Descripción</th><th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let m of modulos" class="hover:bg-gray-50">
+            <td class="px-4 py-2 font-mono text-gray-700">{{ m.codigo }}</td>
+            <td class="px-4 py-2 text-gray-800">{{ m.nombre }}</td>
+            <td class="px-4 py-2 text-gray-600">{{ m.descripcion || '—' }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">
+              <button (click)="editarModulo(m)" class="text-blue-600 hover:underline text-xs mr-2">Editar</button>
+              <button (click)="eliminarModulo(m)" class="text-red-600 hover:underline text-xs">Eliminar</button>
+            </td>
+          </tr>
+          <tr *ngIf="!modulos.length"><td colspan="4" class="px-4 py-6 text-center text-gray-400">Sin módulos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Procesos -->
+  <div *ngIf="tab === 'procesos'" class="space-y-4">
+    <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <h2 class="font-semibold text-gray-800">{{ formProceso.id ? 'Editar proceso' : 'Nuevo proceso' }}</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Módulo *</label>
+          <select [(ngModel)]="formProceso.idModulo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+            <option [ngValue]="null">— Seleccionar —</option>
+            <option *ngFor="let m of modulos" [ngValue]="m.id_modulo">{{ m.nombre }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Código *</label>
+          <input [(ngModel)]="formProceso.codigo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Nombre *</label>
+          <input [(ngModel)]="formProceso.nombre" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Descripción</label>
+          <textarea rows="2" [(ngModel)]="formProceso.descripcion" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+      </div>
+      <button (click)="guardarProceso()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Guardar</button>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+            <th class="px-4 py-2">Módulo</th><th class="px-4 py-2">Código</th><th class="px-4 py-2">Nombre</th><th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let p of procesos" class="hover:bg-gray-50">
+            <td class="px-4 py-2 text-gray-600">{{ p.modulo_nombre }}</td>
+            <td class="px-4 py-2 font-mono text-gray-700">{{ p.codigo }}</td>
+            <td class="px-4 py-2 text-gray-800">{{ p.nombre }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">
+              <button (click)="editarProceso(p)" class="text-blue-600 hover:underline text-xs mr-2">Editar</button>
+              <button (click)="eliminarProceso(p)" class="text-red-600 hover:underline text-xs">Eliminar</button>
+            </td>
+          </tr>
+          <tr *ngIf="!procesos.length"><td colspan="4" class="px-4 py-6 text-center text-gray-400">Sin procesos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Personas -->
+  <div *ngIf="tab === 'personas'" class="space-y-4">
+    <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <h2 class="font-semibold text-gray-800">{{ formPersona.id ? 'Editar persona' : 'Nueva persona' }}</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Nombre *</label>
+          <input [(ngModel)]="formPersona.nombre" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Correo</label>
+          <input [(ngModel)]="formPersona.correo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Cargo</label>
+          <input [(ngModel)]="formPersona.cargo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-gray-500 font-medium mb-1">Roles</label>
+          <div class="flex flex-wrap gap-2">
+            <label *ngFor="let r of roles" class="flex items-center gap-1 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" [checked]="tieneRol(r.id_rol)" (change)="toggleRol(r.id_rol)" /> {{ r.nombre }}
+            </label>
+          </div>
+        </div>
+      </div>
+      <button (click)="guardarPersona()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Guardar</button>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+            <th class="px-4 py-2">Nombre</th><th class="px-4 py-2">Correo</th><th class="px-4 py-2">Cargo</th><th class="px-4 py-2">Roles</th><th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let p of personas" class="hover:bg-gray-50">
+            <td class="px-4 py-2 text-gray-800">{{ p.nombre }}</td>
+            <td class="px-4 py-2 text-gray-600">{{ p.correo || '—' }}</td>
+            <td class="px-4 py-2 text-gray-600">{{ p.cargo || '—' }}</td>
+            <td class="px-4 py-2 text-gray-600 text-xs">{{ rolesCodigo(p) || '—' }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">
+              <button (click)="editarPersona(p)" class="text-blue-600 hover:underline text-xs mr-2">Editar</button>
+              <button (click)="eliminarPersona(p)" class="text-red-600 hover:underline text-xs">Eliminar</button>
+            </td>
+          </tr>
+          <tr *ngIf="!personas.length"><td colspan="5" class="px-4 py-6 text-center text-gray-400">Sin personas.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Roles -->
+  <div *ngIf="tab === 'roles'" class="space-y-4">
+    <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <h2 class="font-semibold text-gray-800">Nuevo rol</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Código *</label>
+          <input [(ngModel)]="formRol.codigo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" placeholder="ANALISTA" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 font-medium mb-1">Nombre *</label>
+          <input [(ngModel)]="formRol.nombre" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+        </div>
+      </div>
+      <button (click)="guardarRol()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Guardar</button>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+            <th class="px-4 py-2">Código</th><th class="px-4 py-2">Nombre</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let r of roles" class="hover:bg-gray-50">
+            <td class="px-4 py-2 font-mono text-gray-700">{{ r.codigo }}</td>
+            <td class="px-4 py-2 text-gray-800">{{ r.nombre }}</td>
+          </tr>
+          <tr *ngIf="!roles.length"><td colspan="2" class="px-4 py-6 text-center text-gray-400">Sin roles.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

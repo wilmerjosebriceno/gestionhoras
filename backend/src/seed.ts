@@ -49,6 +49,7 @@ async function seed() {
     { sistema: 'COT', denominacion: 'Cotizaciones', descripcion: 'Cotizaciones, tarifas y normativa', ruta: '/cot' },
     { sistema: 'SOP', denominacion: 'Soporte', descripcion: 'Incidencias y tickets de soporte', ruta: '/soporte' },
     { sistema: 'GPI', denominacion: 'Proyectos Internos', descripcion: 'Gestion de proyectos internos: equipo, actividades, fechas y horas', ruta: '/gpi' },
+    { sistema: 'GCD', denominacion: 'Gestión de Cambios', descripcion: 'Registro, documentación y comunicación de cambios/mejoras/bugfixes del ERP SIGESP', ruta: '/gcd' },
   ];
   for (const def of sistemasDef) {
     let sistema = await sistemaRepo.findOne({ where: { sistema: def.sistema } });

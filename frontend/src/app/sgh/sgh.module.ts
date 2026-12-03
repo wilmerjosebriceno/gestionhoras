@@ -20,6 +20,7 @@ import { LogosComponent } from './logos/logos.component';
 import { MonitorHorasComponent } from './monitor-horas/monitor-horas.component';
 import { ConsultaMonitorHorasComponent } from './consulta-monitor-horas/consulta-monitor-horas.component';
 import { MantisReportesComponent } from './mantis-reportes/mantis-reportes.component';
+import { EmailsComponent } from './emails/emails.component';
 
 const routes: Routes = [
   { path: '', component: SghDashboardComponent },
@@ -38,6 +39,7 @@ const routes: Routes = [
   { path: 'monitor-horas', component: MonitorHorasComponent },
   { path: 'monitor-horas-consulta', component: ConsultaMonitorHorasComponent },
   { path: 'mantis-reportes', component: MantisReportesComponent },
+  { path: 'emails', component: EmailsComponent },
   { path: 'logos', component: LogosComponent },
 ];
 
@@ -59,6 +61,7 @@ const routes: Routes = [
     MonitorHorasComponent,
     ConsultaMonitorHorasComponent,
     MantisReportesComponent,
+    EmailsComponent,
   ],
   imports: [CommonModule, FormsModule, RouterModule.forChild(routes), SharedModule],
   providers: [ActividadFormService],

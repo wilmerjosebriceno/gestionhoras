@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Proyecto } from './entities/proyecto.entity';
 import { LogosService, empresaKey } from './logos.service';
+import type { ResumenModelo } from './reporte-modelo.types';
 
 type FilaReporte = {
   name?: string;
@@ -17,6 +18,7 @@ type FilaReporte = {
   hours?: number | string;
   mantis?: string;
   status?: number;
+  adjuntosCount?: number;
 };
 
 /**
@@ -74,6 +76,11 @@ export class PdfReportsService {
   private num(n: number | string | null | undefined): string {
     const v = Number(n || 0);
     return v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  private entero(n: number | string | null | undefined): string {
+    const v = Number(n || 0);
+    return v.toLocaleString('es-VE', { maximumFractionDigits: 0 });
   }
 
   /** Formato "INFORME DIARIO DE ACTIVIDADES" de una actividad (formato legacy). */
@@ -235,6 +242,7 @@ export class PdfReportsService {
         { text: f.situation ?? '', alignment: 'center' },
         { text: f.mantis ?? '', alignment: 'center' },
         { text: f.detalleNota || f.note || '', alignment: 'left' },
+        { text: String(f.adjuntosCount ?? 0), alignment: 'center' },
         { text: this.num(f.hours), alignment: 'center' },
       ];
     });
@@ -250,7 +258,7 @@ export class PdfReportsService {
         {
           table: {
             headerRows: 1,
-            widths: ['8%', '11%', '8%', '11%', '10%', '8%', '8%', '7%', '25%', '4%'],
+            widths: ['8%', '11%', '8%', '11%', '10%', '8%', '8%', '7%', '20%', '5%', '4%'],
             body: [
               [
                 { text: 'Documento', style: 'th' },
@@ -262,6 +270,7 @@ export class PdfReportsService {
                 { text: 'Situacion', style: 'th' },
                 { text: 'Mantis', style: 'th' },
                 { text: 'Nota', style: 'th' },
+                { text: 'Adj.', style: 'th' },
                 { text: 'Horas', style: 'th' },
               ],
               ...body,
@@ -283,6 +292,164 @@ export class PdfReportsService {
           : { text: 'No hay registros para los parámetros seleccionados', alignment: 'center', margin: [0, 20, 0, 0] },
       ],
       styles: { th: { bold: true } },
+    };
+    return this.buildBuffer(dd);
+  }
+
+  /**
+   * PDF del "Resumen de Horas por Nota" con el mismo lenguaje visual del
+   * Excel modelo: título azul, indicadores y tabla con total general.
+   */
+  async modeloResumen(data: ResumenModelo): Promise<Buffer> {
+    const header = [
+      'Nota',
+      'Empleado',
+      'Proyecto / Cliente',
+      'Cant. Registros',
+      'Minutos',
+      'Horas',
+      'Precio USD/h',
+      'Monto USD',
+    ].map((text, i) => ({
+      text,
+      style: 'th',
+      alignment: i >= 3 ? 'center' : 'left',
+    }));
+
+    const body = data.filas.map((f, i) => {
+      const fill = i % 2 === 1 ? '#F4F7FA' : undefined;
+      return [
+        { text: f.nota, fillColor: fill, alignment: 'left' },
+        { text: f.empleado, fillColor: fill, alignment: 'left' },
+        { text: f.clientes, fillColor: fill, alignment: 'left' },
+        { text: this.entero(f.registros), fillColor: fill, alignment: 'center' },
+        { text: this.entero(f.minutos), fillColor: fill, alignment: 'right' },
+        { text: this.num(f.horas), fillColor: fill, alignment: 'right' },
+        { text: `$${f.tarifa.toFixed(2)}`, fillColor: fill, alignment: 'right' },
+        { text: `$${this.num(f.monto)}`, fillColor: fill, alignment: 'right' },
+      ];
+    });
+
+    const total = '#E2E8F0';
+    const totalRow = [
+      { text: 'TOTAL GENERAL', bold: true, fillColor: total },
+      { text: '', fillColor: total },
+      { text: '', fillColor: total },
+      {
+        text: this.entero(data.totalRegistros),
+        bold: true,
+        fillColor: total,
+        alignment: 'center',
+      },
+      {
+        text: this.entero(data.totalMinutos),
+        bold: true,
+        fillColor: total,
+        alignment: 'right',
+      },
+      {
+        text: this.num(data.totalHoras),
+        bold: true,
+        fillColor: total,
+        alignment: 'right',
+      },
+      { text: '', fillColor: total },
+      {
+        text: `$${this.num(data.totalMonto)}`,
+        bold: true,
+        fillColor: total,
+        alignment: 'right',
+      },
+    ];
+
+    const kpi = (label: string, value: string) => ({
+      stack: [
+        { text: label, fontSize: 7, bold: true, color: '#4A5568' },
+        { text: value, fontSize: 13, bold: true, color: '#1E3A5F' },
+      ],
+      fillColor: '#EDF2F7',
+    });
+
+    const dd = {
+      pageSize: 'LETTER',
+      pageOrientation: 'landscape',
+      pageMargins: [30, 40, 30, 40],
+      defaultStyle: { font: 'Roboto', fontSize: 8 },
+      content: [
+        {
+          text: 'Resumen de Horas por Nota',
+          fontSize: 15,
+          bold: true,
+          color: '#1E3A5F',
+          alignment: 'center',
+        },
+        {
+          text: `Empleado: ${data.empleados}  |  Período: ${data.desde} al ${data.hasta}  |  Tarifa actualizada: $${data.tarifa.toFixed(2)} / hora`,
+          fontSize: 9,
+          italics: true,
+          color: '#4A5568',
+          alignment: 'center',
+          margin: [0, 4, 0, 0],
+        },
+        { text: '', margin: [0, 8] },
+        {
+          table: {
+            widths: ['20%', '20%', '20%', '20%', '20%'],
+            body: [
+              [
+                kpi('Notas / Actividades', this.entero(data.filas.length)),
+                kpi('Total Registros', this.entero(data.totalRegistros)),
+                kpi('Total Minutos', this.entero(data.totalMinutos)),
+                kpi('Total Horas', this.num(data.totalHoras)),
+                kpi('Total Monto USD', `$${this.num(data.totalMonto)}`),
+              ],
+            ],
+          },
+          layout: {
+            hLineWidth: () => 0.3,
+            vLineWidth: () => 0.3,
+            hLineColor: () => '#B8C2CC',
+            vLineColor: () => '#B8C2CC',
+            paddingLeft: () => 6,
+            paddingRight: () => 6,
+            paddingTop: () => 4,
+            paddingBottom: () => 4,
+          },
+        },
+        { text: '', margin: [0, 8] },
+        {
+          table: {
+            headerRows: 1,
+            widths: ['28%', '12%', '16%', '8%', '8%', '8%', '9%', '11%'],
+            body: [header, ...body, totalRow],
+          },
+          layout: {
+            hLineWidth: () => 0.3,
+            vLineWidth: () => 0.3,
+            hLineColor: () => '#B8C2CC',
+            vLineColor: () => '#B8C2CC',
+            paddingLeft: () => 4,
+            paddingRight: () => 4,
+            paddingTop: () => 3,
+            paddingBottom: () => 3,
+          },
+        },
+      ],
+      styles: {
+        th: {
+          bold: true,
+          color: '#FFFFFF',
+          fillColor: '#1E3A5F',
+          fontSize: 8,
+        },
+      },
+      footer: (currentPage: number, pageCount: number) => ({
+        text: `Página ${currentPage} de ${pageCount}`,
+        alignment: 'right',
+        fontSize: 7,
+        color: '#718096',
+        margin: [0, 0, 30, 0],
+      }),
     };
     return this.buildBuffer(dd);
   }

@@ -31,6 +31,7 @@ import { ProyectosService } from './proyectos.service';
 import { ActividadesService } from './actividades.service';
 import { ActivityAttachmentsService } from './activity-attachments.service';
 import { PdfReportsService } from './pdf-reports.service';
+import { ReporteModeloService } from './reporte-modelo.service';
 import { LogosService } from './logos.service';
 import { CronogramaService } from './cronograma.service';
 import { DashboardService } from './dashboard.service';
@@ -47,6 +48,7 @@ import { LogosController } from './logos.controller';
 import { CronogramaController } from './cronograma.controller';
 import { DashboardController } from './dashboard.controller';
 import { SoporteModule } from '../soporte/soporte.module';
+import { SghEmailModule } from './emails/sgh-email.module';
 
 @Module({
   imports: [
@@ -73,6 +75,7 @@ import { SoporteModule } from '../soporte/soporte.module';
       ScrinProjectMap,
     ]),
     SoporteModule,
+    SghEmailModule,
   ],
   providers: [
     ScrinClientService,
@@ -85,6 +88,7 @@ import { SoporteModule } from '../soporte/soporte.module';
     ActividadesService,
     ActivityAttachmentsService,
     PdfReportsService,
+    ReporteModeloService,
     LogosService,
     CronogramaService,
     DashboardService,

@@ -5,10 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash, randomBytes } from 'crypto';
+import { ZipArchive } from 'archiver';
 import { Actividad } from './entities/actividad.entity';
 import { ActivityAttachment } from './entities/activity-attachment.entity';
 import { UsuarioSgh } from './entities/usuario-sgh.entity';
@@ -193,6 +194,128 @@ export class ActivityAttachmentsService {
     await this.borrarCarpetaDeActividad(idActivity);
   }
 
+  /**
+   * Genera un ZIP (stream) con todos los adjuntos vigentes de una actividad.
+   * Devuelve el stream y metadatos para que el controlador lo envíe por HTTP.
+   */
+  async zipDeActividad(idActivity: number): Promise<{
+    archivo: ZipArchive;
+    nombre: string;
+    numdoc: string;
+  }> {
+    const actividad = await this.actividadRepo.findOne({ where: { idActivity } });
+    if (!actividad) throw new NotFoundException(`Actividad ${idActivity} no encontrada`);
+
+    const adjuntos = await this.adjuntoRepo.find({
+      where: { idActivity, deletedAt: IsNull() },
+      order: { id: 'ASC' },
+    });
+    if (!adjuntos.length) {
+      throw new NotFoundException('La actividad no tiene documentos adjuntos');
+    }
+
+    const archivo = new ZipArchive({ zlib: { level: 9 } });
+    const usados = new Set<string>();
+
+    for (const adjunto of adjuntos) {
+      const ruta = path.join(this.storageRoot, adjunto.storedName);
+      try {
+        await fs.promises.access(ruta);
+      } catch {
+        continue; // El archivo físico no existe: se omite sin romper el ZIP.
+      }
+      archivo.append(fs.createReadStream(ruta), {
+        name: this.nombreUnicoEnZip(adjunto.filename, usados),
+      });
+    }
+
+    if (usados.size === 0) {
+      throw new NotFoundException('Los documentos adjuntos no existen en el servidor');
+    }
+
+    archivo.finalize().catch(() => undefined); // El error ya se emite por el stream.
+    return {
+      archivo,
+      nombre: `actividad-${actividad.numdoc}-adjuntos.zip`,
+      numdoc: actividad.numdoc,
+    };
+  }
+
+  /**
+   * Genera un ZIP (stream) con los adjuntos vigentes de varias actividades.
+   * Cada actividad se agrupa en una carpeta con su `numdoc` para que el
+   * resultado sea legible y no mezcle archivos de distintas actividades.
+   *
+   * Se consulta en bloques para no armar un `IN` gigante en reportes amplios.
+   */
+  async zipDeActividades(
+    actividades: Array<{ idActivity: number; numdoc?: string }>,
+  ): Promise<{ archivo: ZipArchive; total: number; actividades: number }> {
+    const carpetas = new Map<number, string>();
+    for (const a of actividades) {
+      const id = Number(a.idActivity);
+      if (!Number.isInteger(id) || id <= 0 || carpetas.has(id)) continue;
+      carpetas.set(
+        id,
+        this.sanearSegmento(a.numdoc || `actividad-${id}`),
+      );
+    }
+
+    const ids = [...carpetas.keys()];
+    if (!ids.length) {
+      throw new NotFoundException('No hay actividades con documentos adjuntos');
+    }
+
+    const archivo = new ZipArchive({ zlib: { level: 9 } });
+    let total = 0;
+    let conAdjuntos = 0;
+
+    const bloque = 500;
+    for (let i = 0; i < ids.length; i += bloque) {
+      const parte = ids.slice(i, i + bloque);
+      const adjuntos = await this.adjuntoRepo.find({
+        where: { idActivity: In(parte), deletedAt: IsNull() },
+        order: { idActivity: 'ASC', id: 'ASC' },
+      });
+
+      const porActividad = new Map<number, ActivityAttachment[]>();
+      for (const adjunto of adjuntos) {
+        const lista = porActividad.get(adjunto.idActivity) ?? [];
+        lista.push(adjunto);
+        porActividad.set(adjunto.idActivity, lista);
+      }
+
+      for (const [idActivity, lista] of porActividad) {
+        const carpeta = carpetas.get(idActivity) || `actividad-${idActivity}`;
+        const usados = new Set<string>();
+        for (const adjunto of lista) {
+          const ruta = path.join(this.storageRoot, adjunto.storedName);
+          try {
+            await fs.promises.access(ruta);
+          } catch {
+            continue; // El archivo fisico no existe: se omite sin romper el ZIP.
+          }
+          archivo.append(fs.createReadStream(ruta), {
+            name: `${carpeta}/${this.nombreUnicoEnZip(
+              this.sanearNombreArchivo(adjunto.filename),
+              usados,
+            )}`,
+          });
+          total++;
+        }
+        if (usados.size) conAdjuntos++;
+      }
+    }
+
+    if (!total) {
+      archivo.abort();
+      throw new NotFoundException('Los documentos adjuntos no existen en el servidor');
+    }
+
+    archivo.finalize().catch(() => undefined); // El error ya se emite por el stream.
+    return { archivo, total, actividades: conAdjuntos };
+  }
+
   /* ==================== Helpers ==================== */
 
   private aDto(f: ActivityAttachment): AdjuntoDto {
@@ -205,6 +328,37 @@ export class ActivityAttachmentsService {
       createdAt: f.createdAt,
       uploadedBy: f.uploadedBy ?? null,
     };
+  }
+
+  /** Evita nombres duplicados dentro del ZIP (archiver sobreescribiría). */
+  private nombreUnicoEnZip(nombre: string, usados: Set<string>): string {
+    const base = nombre || 'archivo';
+    let candidato = base;
+    let i = 2;
+    while (usados.has(candidato.toLowerCase())) {
+      const punto = base.lastIndexOf('.');
+      const nombreBase = punto > 0 ? base.slice(0, punto) : base;
+      const ext = punto > 0 ? base.slice(punto) : '';
+      candidato = `${nombreBase} (${i})${ext}`;
+      i++;
+    }
+    usados.add(candidato.toLowerCase());
+    return candidato;
+  }
+
+  /**
+   * Limpia el nombre original para usarlo como entrada del ZIP.
+   * Evita rutas (`/`, `\`) y nombres especiales que podrian escapar de la
+   * carpeta de la actividad (*zip slip*).
+   */
+  private sanearNombreArchivo(nombre: string): string {
+    const base = path
+      .basename(String(nombre || 'archivo'))
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/[\u0000-\u001f]/g, '')
+      .trim();
+    if (!base || base === '.' || base === '..') return 'archivo';
+    return base.slice(0, 200);
   }
 
   /** Carpeta `{yyyy}/{numdoc}` de una actividad. */

@@ -14,6 +14,8 @@ const ICONS: Record<string, string> = {
   SGH: '/icons/documents.svg',
   COT: '/icons/cotizacion.png',
   SOP: '/icons/soporte.jpeg',
+  GCD: '/icons/documents.svg',
+  GII: '/icons/documents.svg',
 };
 
 @Component({

@@ -1,0 +1,93 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">Incidencias</h1>
+      <p class="text-sm text-gray-500">
+        Tickets de Soporte con su checklist de impacto y avance de pruebas.
+      </p>
+    </div>
+    <button
+      (click)="cargar()"
+      class="px-4 py-2 text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg"
+    >
+      Actualizar
+    </button>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-800 text-sm">
+        Tickets
+        <span class="text-gray-400 font-normal">({{ filtradas.length }} de {{ incidencias.length }})</span>
+      </h2>
+      <input
+        [(ngModel)]="texto"
+        type="search"
+        placeholder="Buscar número, título o cliente…"
+        class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg w-72"
+      />
+    </div>
+
+    <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando tickets…</div>
+
+    <div *ngIf="!cargando && !filtradas.length" class="p-8 text-center text-gray-400 text-sm">
+      No hay tickets que coincidan.
+    </div>
+
+    <table *ngIf="!cargando && filtradas.length" class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+        <tr>
+          <th class="text-left px-4 py-2 w-28">Ticket</th>
+          <th class="text-left px-4 py-2">Título</th>
+          <th class="text-left px-4 py-2 w-40">Cliente</th>
+          <th class="text-left px-4 py-2 w-32">Estado</th>
+          <th class="text-left px-4 py-2 w-24">Mantis</th>
+          <th class="text-left px-4 py-2 w-48">Avance</th>
+          <th class="text-right px-4 py-2 w-24"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let i of filtradas"
+          class="border-t border-gray-100 hover:bg-gray-50 cursor-pointer"
+          (click)="abrir(i)"
+        >
+          <td class="px-4 py-2 font-mono text-xs text-gray-600">{{ i.number }}</td>
+          <td class="px-4 py-2 text-gray-800">
+            {{ i.title }}
+            <span *ngIf="i.modulo_codigo" class="ml-2 text-[11px] text-gray-400">
+              {{ i.modulo_codigo.replace('MOD-', '') }}
+            </span>
+          </td>
+          <td class="px-4 py-2 text-gray-600">{{ i.client_name || '—' }}</td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold" [ngClass]="claseEstado(i.estado)">
+              {{ i.estado }}
+            </span>
+          </td>
+          <td class="px-4 py-2 text-gray-500 text-xs">{{ i.mantis_issue_id || '—' }}</td>
+          <td class="px-4 py-2">
+            <div *ngIf="i.incidente_id; else sinChecklist">
+              <div class="flex items-center justify-between text-[11px] text-gray-500 mb-1">
+                <span>{{ i.probados }}/{{ i.total }} probados</span>
+                <span>{{ i.pct_avance }}%</span>
+              </div>
+              <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500" [style.width.%]="i.pct_avance"></div>
+              </div>
+              <div *ngIf="i.pendientes" class="text-[11px] text-amber-600 mt-1">
+                {{ i.pendientes }} pendiente(s)
+              </div>
+            </div>
+            <ng-template #sinChecklist>
+              <span class="text-[11px] text-gray-400">Sin checklist</span>
+            </ng-template>
+          </td>
+          <td class="px-4 py-2 text-right">
+            <span class="text-blue-600 text-xs font-medium">Abrir →</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

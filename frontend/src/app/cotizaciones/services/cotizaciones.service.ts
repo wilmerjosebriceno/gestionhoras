@@ -192,8 +192,13 @@ export class CotizacionesService {
   }
 
   /** Envía la cotización por correo (PDF adjunto al email del cliente). */
-  enviarCotizacion(id: number): Observable<{ enviado: boolean; email?: string }> {
-    return this.http.post<{ enviado: boolean; email?: string }>(`${this.api}/${id}/enviar`, {});
+  enviarCotizacion(id: number): Observable<{ enviado: boolean; email?: string; bcc?: number }> {
+    return this.http.post<{ enviado: boolean; email?: string; bcc?: number }>(`${this.api}/${id}/enviar`, {});
+  }
+
+  /** Correos que reciben copia oculta en cada cotización. */
+  emailsCopia(): Observable<{ emails: string[] }> {
+    return this.http.get<{ emails: string[] }>(`${this.api}/emails-copia`);
   }
 
   /** Indicadores del dashboard de cotizaciones. */

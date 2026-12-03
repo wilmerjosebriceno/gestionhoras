@@ -1,0 +1,170 @@
+<div class="space-y-6">
+  <!-- Encabezado -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">Cambios</h1>
+      <p class="text-sm text-gray-500">Mejoras, nuevos procesos y bugfixes del ERP SIGESP.</p>
+    </div>
+    <button (click)="nuevo()" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">+ Nuevo cambio</button>
+  </div>
+
+  <!-- Filtros -->
+  <div class="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-[200px]">
+      <label class="block text-xs text-gray-500 font-medium mb-1">Buscar</label>
+      <input [(ngModel)]="search" (keyup.enter)="buscar()"
+             class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+             placeholder="Código, título o caso Mantis" />
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 font-medium mb-1">Estado</label>
+      <select [(ngModel)]="estado" class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+        <option value="">Todos</option>
+        <option *ngFor="let e of estados" [value]="e">{{ etiquetaEstado(e) }}</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 font-medium mb-1">Tipo</label>
+      <select [(ngModel)]="tipo" class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+        <option value="">Todos</option>
+        <option *ngFor="let t of tipos" [value]="t">{{ etiquetaTipo(t) }}</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 font-medium mb-1">Módulo</label>
+      <select [(ngModel)]="idModulo" class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+        <option [ngValue]="null">Todos</option>
+        <option *ngFor="let m of modulos" [ngValue]="m.id_modulo">{{ m.nombre }}</option>
+      </select>
+    </div>
+    <button (click)="buscar()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Filtrar</button>
+  </div>
+
+  <!-- Formulario de alta -->
+  <div *ngIf="mostrarForm" class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+    <h2 class="font-semibold text-gray-800">Nuevo cambio</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="md:col-span-3">
+        <label class="block text-xs text-gray-500 font-medium mb-1">Título *</label>
+        <input [(ngModel)]="form.titulo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" placeholder="Describe el cambio" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Tipo</label>
+        <select [(ngModel)]="form.tipo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <option *ngFor="let t of tipos" [value]="t">{{ etiquetaTipo(t) }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Prioridad</label>
+        <select [(ngModel)]="form.prioridad" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <option *ngFor="let p of prioridades" [value]="p">{{ etiquetaPrioridad(p) }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Versión (release)</label>
+        <select [(ngModel)]="form.idVersion" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <option [ngValue]="null">— Sin asignar —</option>
+          <option *ngFor="let v of versiones" [ngValue]="v.id_version">{{ v.numero }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Módulo ERP</label>
+        <select [(ngModel)]="form.idModulo" (ngModelChange)="onModuloCambio()" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <option [ngValue]="null">— Sin asignar —</option>
+          <option *ngFor="let m of modulos" [ngValue]="m.id_modulo">{{ m.nombre }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Proceso</label>
+        <select [(ngModel)]="form.idProceso" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <option [ngValue]="null">— Sin asignar —</option>
+          <option *ngFor="let p of procesosDelModulo()" [ngValue]="p.id_proceso">{{ p.nombre }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Desarrollador</label>
+        <select [(ngModel)]="form.idDesarrollador" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <option [ngValue]="null">— Sin asignar —</option>
+          <option *ngFor="let p of personas" [ngValue]="p.id_persona">{{ p.nombre }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Caso Mantis</label>
+        <input [(ngModel)]="form.casoMantis" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" placeholder="Número de incidencia" />
+      </div>
+      <div class="md:col-span-3">
+        <label class="block text-xs text-gray-500 font-medium mb-1">Descripción</label>
+        <textarea rows="2" [(ngModel)]="form.descripcion" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+      </div>
+      <div class="md:col-span-3">
+        <label class="block text-xs text-gray-500 font-medium mb-1">Objetivo</label>
+        <textarea rows="2" [(ngModel)]="form.objetivo" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+      </div>
+      <div class="md:col-span-3">
+        <label class="block text-xs text-gray-500 font-medium mb-1">Condiciones previas</label>
+        <textarea rows="2" [(ngModel)]="form.condicionesPrevias" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+      </div>
+      <div class="md:col-span-3">
+        <label class="block text-xs text-gray-500 font-medium mb-1">Condiciones posteriores</label>
+        <textarea rows="2" [(ngModel)]="form.condicionesPosteriores" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button (click)="guardar()" [disabled]="guardando"
+              class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">
+        {{ guardando ? 'Guardando…' : 'Guardar' }}
+      </button>
+      <button (click)="cancelar()" class="px-4 py-2 text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando cambios…</div>
+    <table *ngIf="!cargando" class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+          <th class="px-4 py-3">Código</th>
+          <th class="px-4 py-3">Título</th>
+          <th class="px-4 py-3">Tipo</th>
+          <th class="px-4 py-3">Módulo</th>
+          <th class="px-4 py-3">Versión</th>
+          <th class="px-4 py-3">Estado</th>
+          <th class="px-4 py-3">Mantis</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <tr *ngFor="let c of cambios" class="hover:bg-gray-50 cursor-pointer" (click)="abrir(c)">
+          <td class="px-4 py-2 font-mono text-gray-700">{{ c.codigo }}</td>
+          <td class="px-4 py-2 text-gray-800">{{ c.titulo }}</td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-0.5 rounded-full text-xs" [class]="claseTipo(c.tipo)">{{ etiquetaTipo(c.tipo) }}</span>
+          </td>
+          <td class="px-4 py-2 text-gray-600">{{ c.modulo_nombre || '—' }}</td>
+          <td class="px-4 py-2 font-mono text-gray-600">{{ c.version_numero || '—' }}</td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-0.5 rounded-full text-xs" [class]="claseEstado(c.estado)">{{ etiquetaEstado(c.estado) }}</span>
+          </td>
+          <td class="px-4 py-2 text-gray-600">{{ c.caso_mantis ? '#' + c.caso_mantis : '—' }}</td>
+          <td class="px-4 py-2 text-right">
+            <button (click)="eliminar(c, $event)" class="text-red-600 hover:underline text-xs">Eliminar</button>
+          </td>
+        </tr>
+        <tr *ngIf="!cambios.length">
+          <td colspan="8" class="px-4 py-8 text-center text-gray-400">No hay cambios registrados.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paginación -->
+  <div *ngIf="totalPaginas > 1" class="flex items-center justify-between text-sm text-gray-600">
+    <span>{{ total }} cambio(s)</span>
+    <div class="flex gap-2">
+      <button (click)="irAPagina(page - 1)" [disabled]="page <= 1" class="px-3 py-1 rounded border border-gray-300 disabled:opacity-40">Anterior</button>
+      <span class="px-2 py-1">Página {{ page }} / {{ totalPaginas }}</span>
+      <button (click)="irAPagina(page + 1)" [disabled]="page >= totalPaginas" class="px-3 py-1 rounded border border-gray-300 disabled:opacity-40">Siguiente</button>
+    </div>
+  </div>
+</div>

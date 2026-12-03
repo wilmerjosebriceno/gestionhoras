@@ -1,0 +1,160 @@
+<div class="max-w-4xl mx-auto space-y-5">
+  <div class="text-center">
+    <h1 class="text-2xl font-bold text-gray-800">Correos de copia oculta</h1>
+    <p class="text-sm text-gray-500 mt-1">
+      Reciben una copia oculta (BCC) en Cotizaciones y/o Soporte. El cliente no ve estas direcciones.
+    </p>
+    <div class="mt-3 flex flex-wrap justify-center gap-2 text-[11px]">
+      <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
+        {{ activos }} activo(s)
+      </span>
+      <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold">
+        {{ conCotizacion }} en cotizaciones
+      </span>
+      <span class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 font-semibold">
+        {{ conSoporte }} en soporte
+      </span>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-gray-800 text-sm">
+        {{ editando ? 'Editar correo' : 'Agregar correo' }}
+      </h2>
+      <button
+        *ngIf="editando"
+        (click)="cancelar()"
+        class="text-xs text-gray-500 hover:text-gray-800"
+      >
+        Cancelar edición
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+      <label class="text-xs text-gray-500 md:col-span-2">
+        <span class="block mb-1 font-semibold">Correo electrónico</span>
+        <input
+          [(ngModel)]="form.email"
+          type="email"
+          placeholder="calidad@sigesp.com.ve"
+          class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-200 focus:border-blue-400 outline-none"
+        />
+      </label>
+
+      <label class="flex items-center gap-2 text-xs text-gray-600 px-3 py-2 bg-gray-50 rounded-xl cursor-pointer">
+        <input type="checkbox" [(ngModel)]="form.cotizacion" class="accent-blue-600" />
+        <span>Cotizaciones</span>
+      </label>
+
+      <label class="flex items-center gap-2 text-xs text-gray-600 px-3 py-2 bg-gray-50 rounded-xl cursor-pointer">
+        <input type="checkbox" [(ngModel)]="form.soporte" class="accent-cyan-600" />
+        <span>Soporte</span>
+      </label>
+
+      <label *ngIf="editando" class="flex items-center gap-2 text-xs text-gray-600 md:col-span-2">
+        <input type="checkbox" [(ngModel)]="form.activo" class="accent-emerald-600" />
+        <span>Activo</span>
+      </label>
+
+      <div class="md:col-span-2 flex justify-end gap-2">
+        <button
+          (click)="guardar()"
+          [disabled]="guardando"
+          class="px-5 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl disabled:opacity-50"
+        >
+          {{ guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Agregar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-800 text-sm">
+        Correos registrados
+        <span class="text-gray-400 font-normal">({{ filtradas.length }})</span>
+      </h2>
+      <input
+        [(ngModel)]="filtro"
+        type="search"
+        placeholder="Buscar correo…"
+        class="px-3 py-1.5 text-sm border border-gray-300 rounded-xl w-64"
+      />
+    </div>
+
+    <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando correos…</div>
+
+    <div *ngIf="!cargando && !filtradas.length" class="p-8 text-center text-gray-400 text-sm">
+      No hay correos registrados.
+    </div>
+
+    <table *ngIf="!cargando && filtradas.length" class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+        <tr>
+          <th class="text-left px-5 py-2">Correo</th>
+          <th class="text-center px-4 py-2 w-32">Cotizaciones</th>
+          <th class="text-center px-4 py-2 w-28">Soporte</th>
+          <th class="text-center px-4 py-2 w-24">Estado</th>
+          <th class="text-right px-5 py-2 w-44"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let e of filtradas"
+          class="border-t border-gray-100"
+          [ngClass]="{ 'opacity-50': e.activo === 0 }"
+        >
+          <td class="px-5 py-3 text-gray-800">{{ e.email }}</td>
+          <td class="px-4 py-3 text-center">
+            <span
+              class="inline-block w-2.5 h-2.5 rounded-full"
+              [ngClass]="e.envioCotizacion === 1 ? 'bg-blue-500' : 'bg-gray-300'"
+              [title]="e.envioCotizacion === 1 ? 'Recibe copia' : 'No recibe copia'"
+            ></span>
+          </td>
+          <td class="px-4 py-3 text-center">
+            <span
+              class="inline-block w-2.5 h-2.5 rounded-full"
+              [ngClass]="e.envioSoporte === 1 ? 'bg-cyan-500' : 'bg-gray-300'"
+              [title]="e.envioSoporte === 1 ? 'Recibe copia' : 'No recibe copia'"
+            ></span>
+          </td>
+          <td class="px-4 py-3 text-center">
+            <span
+              class="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+              [ngClass]="e.activo === 1 ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'"
+            >
+              {{ e.activo === 1 ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td class="px-5 py-3 text-right whitespace-nowrap">
+            <button (click)="editar(e)" class="text-xs text-blue-600 hover:text-blue-800 mr-3">
+              Editar
+            </button>
+            <button
+              *ngIf="e.activo === 1"
+              (click)="desactivar(e)"
+              class="text-xs text-red-600 hover:text-red-800"
+            >
+              Desactivar
+            </button>
+            <button
+              *ngIf="e.activo === 0"
+              (click)="reactivar(e)"
+              class="text-xs text-emerald-600 hover:text-emerald-800"
+            >
+              Reactivar
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="px-5 py-2 text-[11px] text-gray-400 border-t border-gray-100">
+      Un correo puede recibir copia en ambos flujos o en ninguno. Solo los activos se usan al enviar.
+    </div>
+  </div>
+</div>

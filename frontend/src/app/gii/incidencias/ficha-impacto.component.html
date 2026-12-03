@@ -1,0 +1,226 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <button (click)="volver()" class="text-xs text-blue-600 hover:text-blue-800 mb-1">
+        ← Volver a incidencias
+      </button>
+      <h1 class="text-xl font-bold text-gray-800">
+        Ficha de impacto
+        <span *ngIf="ficha" class="text-gray-400 font-normal">· {{ ficha.ticket.number }}</span>
+      </h1>
+      <p class="text-sm text-gray-500">
+        Checklist del ticket: qué módulos probar y en qué estado está cada prueba.
+      </p>
+    </div>
+    <button
+      (click)="cargar()"
+      class="px-4 py-2 text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg"
+    >
+      Actualizar
+    </button>
+  </div>
+
+  <div *ngIf="cargando" class="p-10 text-center text-gray-400 text-sm">Cargando ficha…</div>
+
+  <ng-container *ngIf="!cargando && ficha">
+    <!-- Ticket -->
+    <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="font-semibold text-gray-800">{{ ficha.ticket.title }}</h2>
+          <div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-3">
+            <span class="font-mono">{{ ficha.ticket.number }}</span>
+            <span>Cliente: {{ ficha.ticket.client_name || '—' }}</span>
+            <span>Solicitante: {{ ficha.ticket.requester_name || '—' }}</span>
+            <span>Mantis: {{ ficha.ticket.mantis_issue_id || '—' }}</span>
+            <span>{{ ficha.ticket.created_at | date: 'dd/MM/yyyy' }}</span>
+          </div>
+        </div>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600">
+          {{ ficha.ticket.estado }}
+        </span>
+      </div>
+
+      <p *ngIf="ficha.ticket.descripcion" class="text-sm text-gray-600 whitespace-pre-line border-t border-gray-100 pt-3">
+        {{ ficha.ticket.descripcion }}
+      </p>
+    </div>
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-gray-800">{{ total }}</div>
+        <div class="text-xs text-gray-500">Módulos del checklist</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-amber-600">{{ pendientes }}</div>
+        <div class="text-xs text-gray-500">Pendientes</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-emerald-600">{{ probados }}</div>
+        <div class="text-xs text-gray-500">Probados</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="flex items-center justify-between">
+          <div class="text-2xl font-bold text-gray-800">{{ pct }}%</div>
+          <div class="w-20 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500" [style.width.%]="pct"></div>
+          </div>
+        </div>
+        <div class="text-xs text-gray-500">Avance</div>
+      </div>
+    </div>
+
+    <!-- Generar checklist -->
+    <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <h2 class="font-semibold text-gray-800 text-sm">Generar checklist del ticket</h2>
+      <p class="text-xs text-gray-500">
+        Elija qué cambió. Se agregan los módulos que falten; los ya evaluados se conservan.
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <label class="text-xs text-gray-500">
+          <span class="block mb-1 font-semibold">Módulo</span>
+          <select
+            [(ngModel)]="modulo"
+            (change)="onModuloChange()"
+            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-700"
+          >
+            <option value="">Seleccione…</option>
+            <option *ngFor="let m of modulos" [value]="m.codigo">
+              {{ m.codigo.replace('MOD-', '') }} — {{ m.nombre }}
+            </option>
+          </select>
+        </label>
+
+        <label class="text-xs text-gray-500">
+          <span class="block mb-1 font-semibold">Proceso</span>
+          <select
+            [(ngModel)]="proceso"
+            (change)="onProcesoChange()"
+            [disabled]="!modulo"
+            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-700 disabled:bg-gray-100 disabled:text-gray-400"
+          >
+            <option value="">Todo el módulo</option>
+            <option *ngFor="let p of procesos" [value]="p.codigo">
+              {{ p.nombre }} ({{ p.eventos_escritura }} eventos)
+            </option>
+          </select>
+        </label>
+
+        <label class="text-xs text-gray-500">
+          <span class="block mb-1 font-semibold">Evento (opcional)</span>
+          <select
+            [(ngModel)]="evento"
+            [disabled]="!proceso"
+            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-700 disabled:bg-gray-100 disabled:text-gray-400"
+          >
+            <option value="">Todo el proceso</option>
+            <option *ngFor="let e of eventos" [value]="e.codigo">
+              {{ e.metodo }} · {{ e.clase }}
+            </option>
+          </select>
+        </label>
+
+        <label class="text-xs text-gray-500">
+          <span class="block mb-1 font-semibold">Profundidad</span>
+          <div class="flex gap-2">
+            <select
+              [(ngModel)]="profundidad"
+              class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-700"
+            >
+              <option [ngValue]="1">1 — Directo</option>
+              <option [ngValue]="2">2 — Propagado</option>
+              <option [ngValue]="3">3 — Amplio</option>
+            </select>
+            <button
+              (click)="generar()"
+              [disabled]="!modulo || generando"
+              class="px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              {{ generando ? '…' : 'Generar' }}
+            </button>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Checklist -->
+    <div class="bg-white rounded-xl border border-gray-200">
+      <div class="px-4 py-3 border-b border-gray-100">
+        <h2 class="font-semibold text-gray-800 text-sm">
+          Checklist de impacto
+          <span class="text-gray-400 font-normal">({{ total }} módulos)</span>
+        </h2>
+      </div>
+
+      <div *ngIf="!total" class="p-8 text-center text-gray-400 text-sm">
+        Este ticket todavía no tiene checklist. Elija el módulo o proceso afectado y
+        pulse <b>Generar</b>.
+      </div>
+
+      <table *ngIf="total" class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+          <tr>
+            <th class="text-left px-4 py-2">Módulo</th>
+            <th class="text-left px-4 py-2 w-16">Regla</th>
+            <th class="text-right px-4 py-2 w-16">Nivel</th>
+            <th class="text-right px-4 py-2 w-20">Esc.</th>
+            <th class="text-left px-4 py-2 w-32">Estado</th>
+            <th class="text-left px-4 py-2">Justificación</th>
+            <th class="text-right px-4 py-2 w-20"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let imp of ficha.impactos" class="border-t border-gray-100 align-top">
+            <td class="px-4 py-2 text-gray-800">
+              {{ imp.nodo }}
+              <div class="text-[11px] text-gray-400 font-mono">{{ imp.nodo_codigo }}</div>
+            </td>
+            <td class="px-4 py-2">
+              <span
+                class="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                [ngClass]="imp.regla_codigo === 'R1' ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'"
+              >
+                {{ imp.regla_codigo || '—' }}
+              </span>
+            </td>
+            <td class="px-4 py-2 text-right text-gray-600">{{ imp.profundidad }}</td>
+            <td class="px-4 py-2 text-right text-gray-600">{{ imp.escenarios }}</td>
+            <td class="px-4 py-2">
+              <select
+                [(ngModel)]="imp.estado"
+                class="w-full px-2 py-1 text-xs border border-gray-300 rounded-lg bg-white"
+                [ngClass]="claseEstado(imp.estado)"
+              >
+                <option *ngFor="let e of estados" [value]="e">{{ e }}</option>
+              </select>
+            </td>
+            <td class="px-4 py-2">
+              <input
+                [(ngModel)]="imp.justificacion"
+                type="text"
+                [placeholder]="imp.estado === 'descartado' ? 'Obligatoria (15+ caracteres)' : 'Opcional'"
+                class="w-full px-2 py-1 text-xs border border-gray-300 rounded-lg"
+              />
+            </td>
+            <td class="px-4 py-2 text-right">
+              <button
+                (click)="guardar(imp)"
+                [disabled]="guardandoId === imp.id"
+                class="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg disabled:opacity-50"
+              >
+                {{ guardandoId === imp.id ? '…' : 'Guardar' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="total" class="px-4 py-2 text-[11px] text-gray-400 border-t border-gray-100">
+        Descartar un módulo exige justificación escrita (mínimo 15 caracteres). El cierre del
+        ticket debería exigir cero pendientes.
+      </div>
+    </div>
+  </ng-container>
+</div>

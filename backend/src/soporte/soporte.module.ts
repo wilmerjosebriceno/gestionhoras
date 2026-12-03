@@ -10,6 +10,7 @@ import { MantisSyncService } from './mantis-sync.service';
 import { MantisDashboardService } from './mantis-dashboard.service';
 import { MantisReporteService } from './mantis-reporte.service';
 import { MantisModule } from '../mantis/mantis.module';
+import { SghEmailModule } from '../sgh/emails/sgh-email.module';
 import { AgenteSoporte } from './entities/agente-soporte.entity';
 import { Ticket } from './entities/ticket.entity';
 import { TicketMensaje } from './entities/ticket-mensaje.entity';
@@ -32,6 +33,7 @@ import { TicketPoliticaSla } from './entities/ticket-sla.entity';
       TicketPoliticaSla,
     ]),
     MantisModule,
+    SghEmailModule,
   ],
   controllers: [SoporteController],
   providers: [

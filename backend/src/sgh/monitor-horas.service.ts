@@ -778,6 +778,8 @@ export class MonitorHorasService {
                 idProcess: summary.idProcess,
                 hours: horas,
                 note: nota,
+                // El monitor representa trabajo remoto: la actividad nace online.
+                online: 1,
               },
             ]
           : [],

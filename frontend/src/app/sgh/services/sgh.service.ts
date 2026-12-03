@@ -22,6 +22,18 @@ import {
 } from '../models/sgh.models';
 import type { VerificacionScrin, ExploracionScrin } from './monitor-horas.service';
 
+export interface ModeloReporteParams {
+  fecini?: string;
+  fecfin?: string;
+  idType?: number;
+  idProcess?: number;
+  idUser?: number;
+  idClient?: number;
+  online?: number;
+  tarifaInterna?: number;
+  tarifaConsultoria?: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SghService {
   private api = `${environment.apiUrl}/sgh`;
@@ -260,6 +272,8 @@ export class SghService {
     numdoc?: string;
     fecini?: string;
     fecfin?: string;
+    cliente?: string;
+    idClient?: number;
     page?: number;
     pageSize?: number;
   }): Observable<PaginadoActividades> {
@@ -269,6 +283,8 @@ export class SghService {
         ...this.param('numdoc', o.numdoc),
         ...this.param('fecini', o.fecini),
         ...this.param('fecfin', o.fecfin),
+        ...this.param('cliente', o.cliente),
+        ...this.param('idClient', o.idClient),
         ...this.param('page', o.page ?? 1),
         ...this.param('pageSize', o.pageSize ?? 50),
       },
@@ -308,6 +324,13 @@ export class SghService {
 
   descargarAdjunto(id: number, adjuntoId: number): Observable<Blob> {
     return this.http.get(`${this.api}/actividades/${id}/attachments/${adjuntoId}`, {
+      responseType: 'blob',
+    });
+  }
+
+  /** Descarga todos los adjuntos de una actividad en un único ZIP. */
+  descargarAdjuntosZip(id: number): Observable<Blob> {
+    return this.http.get(`${this.api}/actividades/${id}/attachments/zip`, {
       responseType: 'blob',
     });
   }
@@ -383,6 +406,60 @@ export class SghService {
     if (params.idClient) q['idClient'] = String(params.idClient);
     if (params.online === 0 || params.online === 1) q['online'] = String(params.online);
     return this.http.get(`${this.api}/actividades/reporte/pdf`, { params: q, responseType: 'blob' });
+  }
+
+  /** ZIP consolidado con los adjuntos de las actividades del reporte. */
+  descargarAdjuntosReporte(params: {
+    fecini?: string;
+    fecfin?: string;
+    idType?: number;
+    idProcess?: number;
+    idUser?: number;
+    idClient?: number;
+    online?: number;
+  }): Observable<Blob> {
+    const q: Record<string, string> = {};
+    if (params.fecini) q['fecini'] = params.fecini;
+    if (params.fecfin) q['fecfin'] = params.fecfin;
+    if (params.idType) q['idType'] = String(params.idType);
+    if (params.idProcess) q['idProcess'] = String(params.idProcess);
+    if (params.idUser) q['idUser'] = String(params.idUser);
+    if (params.idClient) q['idClient'] = String(params.idClient);
+    if (params.online === 0 || params.online === 1) q['online'] = String(params.online);
+    return this.http.get(`${this.api}/actividades/reporte/adjuntos/zip`, {
+      params: q,
+      responseType: 'blob',
+    });
+  }
+
+  /** PDF del "Resumen por Nota" con el modelo del reporte de horas. */
+  modeloPdf(params: ModeloReporteParams): Observable<Blob> {
+    return this.http.get(`${this.api}/actividades/reporte/modelo/pdf`, {
+      params: this.modeloQuery(params),
+      responseType: 'blob',
+    });
+  }
+
+  /** Excel con las 3 hojas del modelo de horas. */
+  modeloExcel(params: ModeloReporteParams): Observable<Blob> {
+    return this.http.get(`${this.api}/actividades/reporte/modelo/xlsx`, {
+      params: this.modeloQuery(params),
+      responseType: 'blob',
+    });
+  }
+
+  private modeloQuery(params: ModeloReporteParams): Record<string, string> {
+    const q: Record<string, string> = {};
+    if (params.fecini) q['fecini'] = params.fecini;
+    if (params.fecfin) q['fecfin'] = params.fecfin;
+    if (params.idType) q['idType'] = String(params.idType);
+    if (params.idProcess) q['idProcess'] = String(params.idProcess);
+    if (params.idUser) q['idUser'] = String(params.idUser);
+    if (params.idClient) q['idClient'] = String(params.idClient);
+    if (params.online === 0 || params.online === 1) q['online'] = String(params.online);
+    if (params.tarifaInterna !== undefined) q['tarifaInterna'] = String(params.tarifaInterna);
+    if (params.tarifaConsultoria !== undefined) q['tarifaConsultoria'] = String(params.tarifaConsultoria);
+    return q;
   }
 
   /* ==================== LOGOS DE EMPRESA ==================== */

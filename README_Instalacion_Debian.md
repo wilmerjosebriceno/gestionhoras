@@ -332,3 +332,12 @@ Abre `http://tu-dominio.com` en el navegador, inicia sesiÃ³n y navega a los mÃ³d
 ---
 
 *Documento de instalaciÃ³n del sistema GestiÃ³n de Horas SIGESP para Debian Linux.*
+
+---
+
+## Anexo: módulo GII (Gestión de Impacto)
+
+La instalación del módulo GII, sus dos grafos y los escenarios de regresión está en:
+
+**docs/GII-MANUAL-INSTALACION.md**
+

@@ -20,6 +20,7 @@ import { Response } from 'express';
 import { ActividadesService } from './actividades.service';
 import { ActivityAttachmentsService } from './activity-attachments.service';
 import { PdfReportsService } from './pdf-reports.service';
+import { ReporteModeloService } from './reporte-modelo.service';
 import {
   CreateActividadDto,
   UpdateActividadDto,
@@ -33,6 +34,7 @@ export class ActividadesController {
     private readonly actividades: ActividadesService,
     private readonly adjuntos: ActivityAttachmentsService,
     private readonly pdf: PdfReportsService,
+    private readonly modelo: ReporteModeloService,
   ) {}
 
   @Get()
@@ -40,6 +42,8 @@ export class ActividadesController {
     @Query('numdoc') numdoc?: string,
     @Query('fecini') fecini?: string,
     @Query('fecfin') fecfin?: string,
+    @Query('cliente') cliente?: string,
+    @Query('idClient') idClient?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Req() req?: any,
@@ -49,6 +53,8 @@ export class ActividadesController {
       numdoc,
       fecini,
       fecfin,
+      cliente,
+      idClient ? Number(idClient) : undefined,
       login,
       page ? Number(page) : undefined,
       pageSize ? Number(pageSize) : undefined,
@@ -76,6 +82,63 @@ export class ActividadesController {
       idClient: idClient ? Number(idClient) : undefined,
       online: online !== undefined && online !== '' ? Number(online) : undefined,
     }, login);
+  }
+
+  /**
+   * Descarga en un unico ZIP los adjuntos de todas las actividades que
+   * cumplen los filtros del reporte. Se apoya en `reporteActividades` para
+   * aplicar la misma regla de rol: un no administrador solo obtiene sus
+   * propias actividades.
+   */
+  @Get('reporte/adjuntos/zip')
+  async descargarAdjuntosReporte(
+    @Query('fecini') fecini?: string,
+    @Query('fecfin') fecfin?: string,
+    @Query('idType') idType?: string,
+    @Query('idProcess') idProcess?: string,
+    @Query('idUser') idUser?: string,
+    @Query('idClient') idClient?: string,
+    @Query('online') online?: string,
+    @Req() req?: any,
+    @Res() res?: Response,
+  ) {
+    if (!res) return;
+    const login = (req?.user as any)?.login;
+    const filas = await this.actividades.reporteActividades({
+      fecini,
+      fecfin,
+      idType: idType ? Number(idType) : undefined,
+      idProcess: idProcess ? Number(idProcess) : undefined,
+      idUser: idUser ? Number(idUser) : undefined,
+      idClient: idClient ? Number(idClient) : undefined,
+      online: online !== undefined && online !== '' ? Number(online) : undefined,
+    }, login);
+
+    // El reporte trae una fila por detalle: se deduplica por actividad.
+    const unicas = new Map<number, { idActivity: number; numdoc?: string }>();
+    for (const f of filas) {
+      if (!unicas.has(f.idActivity)) {
+        unicas.set(f.idActivity, { idActivity: f.idActivity, numdoc: f.numdoc });
+      }
+    }
+
+    const { archivo } = await this.adjuntos.zipDeActividades([...unicas.values()]);
+
+    archivo.on('error', (err: Error) => {
+      if (!res.headersSent) {
+        res.status(500).json({ message: 'Error al generar el ZIP', detalle: err.message });
+      } else {
+        res.end();
+      }
+    });
+
+    const desde = String(fecini || '').replace(/[^0-9-]/g, '');
+    const hasta = String(fecfin || '').replace(/[^0-9-]/g, '');
+    const sufijo = desde && hasta ? `-${desde}_${hasta}` : '';
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="adjuntos-reporte${sufijo}.zip"`);
+    archivo.pipe(res);
   }
 
   @Get(':id')
@@ -110,6 +173,77 @@ export class ActividadesController {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="reporte-actividades.pdf"');
     res.send(buf);
+  }
+
+  /** Excel con el modelo "Resumen de Horas": 3 hojas. */
+  @Get('reporte/modelo/xlsx')
+  async modeloExcel(
+    @Query('fecini') fecini?: string,
+    @Query('fecfin') fecfin?: string,
+    @Query('idType') idType?: string,
+    @Query('idProcess') idProcess?: string,
+    @Query('idUser') idUser?: string,
+    @Query('idClient') idClient?: string,
+    @Query('online') online?: string,
+    @Query('tarifaInterna') tarifaInterna?: string,
+    @Query('tarifaConsultoria') tarifaConsultoria?: string,
+    @Req() req?: any,
+    @Res() res?: Response,
+  ) {
+    if (!res) return;
+    const login = (req?.user as any)?.login;
+    const { buffer, nombre } = await this.modelo.generarExcel({
+      fecini,
+      fecfin,
+      idType: idType ? Number(idType) : undefined,
+      idProcess: idProcess ? Number(idProcess) : undefined,
+      idUser: idUser ? Number(idUser) : undefined,
+      idClient: idClient ? Number(idClient) : undefined,
+      online: online !== undefined && online !== '' ? Number(online) : undefined,
+      tarifaInterna: tarifaInterna ? Number(tarifaInterna) : undefined,
+      tarifaConsultoria: tarifaConsultoria
+        ? Number(tarifaConsultoria)
+        : undefined,
+      login,
+    });
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+    res.send(buffer);
+  }
+
+  /** PDF del "Resumen por Nota" con el modelo de horas. */
+  @Get('reporte/modelo/pdf')
+  async modeloPdf(
+    @Query('fecini') fecini?: string,
+    @Query('fecfin') fecfin?: string,
+    @Query('idType') idType?: string,
+    @Query('idProcess') idProcess?: string,
+    @Query('idUser') idUser?: string,
+    @Query('idClient') idClient?: string,
+    @Query('online') online?: string,
+    @Query('tarifaInterna') tarifaInterna?: string,
+    @Req() req?: any,
+    @Res() res?: Response,
+  ) {
+    if (!res) return;
+    const login = (req?.user as any)?.login;
+    const { buffer, nombre } = await this.modelo.generarPdf({
+      fecini,
+      fecfin,
+      idType: idType ? Number(idType) : undefined,
+      idProcess: idProcess ? Number(idProcess) : undefined,
+      idUser: idUser ? Number(idUser) : undefined,
+      idClient: idClient ? Number(idClient) : undefined,
+      online: online !== undefined && online !== '' ? Number(online) : undefined,
+      tarifaInterna: tarifaInterna ? Number(tarifaInterna) : undefined,
+      login,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+    res.send(buffer);
   }
 
   @Get(':id/pdf')
@@ -156,6 +290,22 @@ export class ActividadesController {
   @Get(':id/attachments')
   listarAdjuntos(@Param('id', ParseIntPipe) id: number) {
     return this.adjuntos.listar(id);
+  }
+
+  /** Descarga todos los adjuntos de la actividad en un único ZIP. */
+  @Get(':id/attachments/zip')
+  async descargarAdjuntosZip(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+    const { archivo, nombre } = await this.adjuntos.zipDeActividad(id);
+    archivo.on('error', (err: Error) => {
+      if (!res.headersSent) {
+        res.status(500).json({ message: 'Error al generar el ZIP', detalle: err.message });
+      } else {
+        res.end();
+      }
+    });
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+    archivo.pipe(res);
   }
 
   /** Sube uno o varios archivos (PDF/JPG/PNG, campo `archivos`). */

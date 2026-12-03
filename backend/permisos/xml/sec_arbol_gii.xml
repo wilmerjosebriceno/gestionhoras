@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sistema nombre="Gestión de Impacto" id="gii">
+
+  <menu nombre="Procesos">
+    <item nombre="Consulta de Impacto" pagina="impacto"/>
+    <item nombre="Incidencias" pagina="incidencias"/>
+    <item nombre="Métricas" pagina="metricas"/>
+  </menu>
+
+  <menu nombre="Administración">
+    <item nombre="Grafo y Relaciones" pagina="admin"/>
+  </menu>
+
+</sistema>

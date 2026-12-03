@@ -4,6 +4,7 @@ import { CotizacionesService } from '../services/cotizaciones.service';
 import { CotVencimientoAlertService } from '../services/cot-vencimiento-alert.service';
 import { Budget, ESTADOS_BUDGET } from '../models/cotizacion.model';
 import { SwalService } from '../../core/services/swal.service';
+import { AuthService } from '../../core/services/auth.service';
 import { abrirPdf } from '../../core/utils/pdf.util';
 
 @Component({
@@ -22,6 +23,10 @@ export class CotizacionesListComponent implements OnInit {
   buscar = '';
   de = '';
   hasta = '';
+
+  // Copias ocultas (BCC)
+  emailsCopia: string[] = [];
+  puedeAdministrarEmails = false;
 
   // Paginación
   meta = { total: 0, page: 1, limit: 50, totalPages: 0 };
@@ -61,11 +66,49 @@ export class CotizacionesListComponent implements OnInit {
     private router: Router,
     private swal: SwalService,
     private alertaVencimiento: CotVencimientoAlertService,
+    private auth: AuthService,
   ) {}
 
   ngOnInit(): void {
     this.cargar();
     this.alertaVencimiento.mostrarSiAplica();
+    this.cargarEmailsCopia();
+    this.verificarPermisoEmails();
+  }
+
+  /** Correos en BCC configurados para cotizaciones. */
+  private cargarEmailsCopia(): void {
+    this.service.emailsCopia().subscribe({
+      next: (r) => (this.emailsCopia = r.emails ?? []),
+      error: () => (this.emailsCopia = []),
+    });
+  }
+
+  private verificarPermisoEmails(): void {
+    const usuario = this.auth.currentUser;
+    if (usuario?.adminUser === 1) {
+      this.puedeAdministrarEmails = true;
+      return;
+    }
+    const permisos = this.auth.permisosCacheados;
+    if (permisos) {
+      this.puedeAdministrarEmails = permisos.some(
+        (p) => p.sistema === 'SGH' && p.pagina === 'emails' && p.acceso,
+      );
+      return;
+    }
+    this.auth.misPermisos().subscribe({
+      next: (r) => {
+        this.puedeAdministrarEmails = r.permisos.some(
+          (p) => p.sistema === 'SGH' && p.pagina === 'emails' && p.acceso,
+        );
+      },
+      error: () => {},
+    });
+  }
+
+  irEmails(): void {
+    this.router.navigate(['/sgh/emails']);
   }
 
   cargar(): void {
@@ -160,7 +203,11 @@ export class CotizacionesListComponent implements OnInit {
     this.service.enviarCotizacion(b.idBudget).subscribe({
       next: (res) => {
         this.swal.cerrar();
-        this.swal.exito('Cotización enviada', `Enviada a ${res.email}`);
+        this.swal.exito(
+          'Cotización enviada',
+          `Enviada a ${res.email}` +
+            (res.bcc ? ` · copia oculta a ${res.bcc} correo(s)` : ''),
+        );
         this.cargar();
       },
       error: (err) => {

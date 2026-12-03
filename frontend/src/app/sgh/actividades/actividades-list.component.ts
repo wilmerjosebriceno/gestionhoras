@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { SghService } from '../services/sgh.service';
 import { SwalService } from '../../core/services/swal.service';
 import { abrirPdf } from '../../core/utils/pdf.util';
-import { Actividad } from '../models/sgh.models';
+import { descargarBlob } from '../../core/utils/descarga.util';
+import { Actividad, Cliente } from '../models/sgh.models';
 
 @Component({
   selector: 'app-actividades-list',
@@ -14,8 +15,15 @@ export class ActividadesListComponent implements OnInit {
   loading = false;
   error = '';
   filtroNumdoc = '';
+  filtroCliente = '';
   fecini = '';
   fecfin = '';
+
+  // Autocompletado de cliente (nombre o RIF).
+  clienteSeleccionado: Cliente | null = null;
+  sugerencias: Cliente[] = [];
+  buscandoClientes = false;
+  private clienteDebounce: ReturnType<typeof setTimeout> | null = null;
 
   page = 1;
   pageSize = 50;
@@ -34,6 +42,8 @@ export class ActividadesListComponent implements OnInit {
     this.service
       .listActividades({
         numdoc: this.filtroNumdoc || undefined,
+        cliente: this.clienteSeleccionado ? undefined : this.filtroCliente || undefined,
+        idClient: this.clienteSeleccionado?.idClient,
         fecini: this.fecini || undefined,
         fecfin: this.fecfin || undefined,
         page: this.page,
@@ -54,6 +64,47 @@ export class ActividadesListComponent implements OnInit {
       });
   }
 
+  /** Autocompletado: busca sugerencias de clientes con un pequeño retardo. */
+  onClienteInput(): void {
+    if (this.clienteSeleccionado) return;
+    const termino = (this.filtroCliente || '').trim();
+    if (this.clienteDebounce) clearTimeout(this.clienteDebounce);
+    if (!termino) {
+      this.sugerencias = [];
+      this.buscandoClientes = false;
+      return;
+    }
+    this.buscandoClientes = true;
+    this.clienteDebounce = setTimeout(() => {
+      this.service.listClientes(undefined, termino).subscribe({
+        next: (r) => {
+          this.sugerencias = r.slice(0, 8);
+          this.buscandoClientes = false;
+        },
+        error: () => {
+          this.sugerencias = [];
+          this.buscandoClientes = false;
+        },
+      });
+    }, 300);
+  }
+
+  /** Elige una sugerencia: filtra por ID exacto y dispara la búsqueda. */
+  elegirCliente(c: Cliente): void {
+    this.clienteSeleccionado = c;
+    this.filtroCliente = '';
+    this.sugerencias = [];
+    this.buscandoClientes = false;
+    this.aplicarFiltros();
+  }
+
+  /** Quita el cliente elegido y vuelve al modo de texto libre. */
+  quitarCliente(): void {
+    this.clienteSeleccionado = null;
+    this.sugerencias = [];
+    this.aplicarFiltros();
+  }
+
   irPagina(p: number): void {
     if (p < 1 || p > this.totalPages || p === this.page) return;
     this.page = p;
@@ -61,6 +112,7 @@ export class ActividadesListComponent implements OnInit {
   }
 
   aplicarFiltros(): void {
+    this.sugerencias = [];
     this.page = 1;
     this.cargar();
   }
@@ -129,6 +181,21 @@ export class ActividadesListComponent implements OnInit {
       error: () => {
         this.swal.cerrar();
         this.swal.error('Error al imprimir', 'No se pudo generar el formato PDF');
+      },
+    });
+  }
+
+  descargarAdjuntos(a: Actividad): void {
+    if (!a.adjuntosCount) return;
+    this.swal.cargando(`Preparando ZIP (${a.adjuntosCount} adjunto(s))...`);
+    this.service.descargarAdjuntosZip(a.idActivity).subscribe({
+      next: (blob) => {
+        this.swal.cerrar();
+        descargarBlob(blob, `actividad-${a.numdoc}-adjuntos.zip`);
+      },
+      error: () => {
+        this.swal.cerrar();
+        this.swal.error('Error al descargar', 'No se pudo generar el ZIP de adjuntos');
       },
     });
   }

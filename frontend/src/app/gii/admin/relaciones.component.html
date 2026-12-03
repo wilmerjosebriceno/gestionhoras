@@ -1,0 +1,299 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">Grafo y relaciones</h1>
+      <p class="text-sm text-gray-500">
+        Curaduría del conocimiento: confianza, fuente y vigencia de cada relación.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        (click)="nueva()"
+        class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
+      >
+        Nueva relación
+      </button>
+      <button
+        (click)="exportar()"
+        class="px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg"
+      >
+        Exportar CSV
+      </button>
+      <label
+        class="px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg cursor-pointer"
+      >
+        {{ importando ? 'Importando…' : 'Importar CSV' }}
+        <input type="file" accept=".csv,text/csv" class="hidden" (change)="onFile($event)" />
+      </label>
+    </div>
+  </div>
+
+  <div *ngIf="resultadoImport" class="text-xs bg-blue-50 border border-blue-200 text-blue-800 rounded-lg px-4 py-2">
+    Importación: {{ resultadoImport }}
+  </div>
+
+  <!-- Estado del grafo -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div *ngFor="let o of estado" class="bg-white rounded-xl border border-gray-200 p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="font-semibold text-gray-800 text-sm">{{ o.nombre }}</div>
+          <div class="text-[11px] text-gray-400 font-mono">{{ o.codigo }} · v{{ o.version || 's/v' }}</div>
+        </div>
+        <span class="px-2 py-0.5 rounded-full text-[11px]" [ngClass]="o.activo ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'">
+          {{ o.activo ? 'activo' : 'inactivo' }}
+        </span>
+      </div>
+      <div class="mt-3 grid grid-cols-4 gap-2 text-center">
+        <div class="bg-gray-50 rounded-lg py-1.5">
+          <div class="text-sm font-semibold text-gray-700">{{ o.modulos }}</div>
+          <div class="text-[10px] text-gray-500 uppercase">Módulos</div>
+        </div>
+        <div class="bg-gray-50 rounded-lg py-1.5">
+          <div class="text-sm font-semibold text-gray-700">{{ o.eventos }}</div>
+          <div class="text-[10px] text-gray-500 uppercase">Eventos</div>
+        </div>
+        <div class="bg-gray-50 rounded-lg py-1.5">
+          <div class="text-sm font-semibold text-red-600">{{ o.escrituras }}</div>
+          <div class="text-[10px] text-gray-500 uppercase">Escrituras</div>
+        </div>
+        <div class="bg-gray-50 rounded-lg py-1.5">
+          <div class="text-sm font-semibold text-blue-600">{{ o.relaciones }}</div>
+          <div class="text-[10px] text-gray-500 uppercase">Relaciones</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div *ngIf="formVisible" class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="font-semibold text-gray-800 text-sm">
+        {{ editando ? 'Editar relación #' + editando : 'Nueva relación' }}
+      </h2>
+      <button (click)="cancelar()" class="text-xs text-gray-500 hover:text-gray-800">Cerrar</button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <label class="text-xs text-gray-500">
+        <span class="block mb-1 font-semibold">Origen</span>
+        <div class="flex gap-2">
+          <select
+            [(ngModel)]="form.origen_tipo"
+            [disabled]="!!editando"
+            class="w-32 px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white disabled:bg-gray-100"
+          >
+            <option *ngFor="let n of nodos" [value]="n">{{ n }}</option>
+          </select>
+          <input
+            [(ngModel)]="form.origen_codigo"
+            [disabled]="!!editando"
+            placeholder="MOD-SCG"
+            class="flex-1 px-2 py-2 text-sm border border-gray-300 rounded-lg disabled:bg-gray-100"
+          />
+        </div>
+      </label>
+
+      <label class="text-xs text-gray-500">
+        <span class="block mb-1 font-semibold">Destino</span>
+        <div class="flex gap-2">
+          <select
+            [(ngModel)]="form.destino_tipo"
+            [disabled]="!!editando"
+            class="w-32 px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white disabled:bg-gray-100"
+          >
+            <option *ngFor="let n of nodos" [value]="n">{{ n }}</option>
+          </select>
+          <input
+            [(ngModel)]="form.destino_codigo"
+            [disabled]="!!editando"
+            placeholder="ART-TAB-CFG_COMPROBANTE"
+            class="flex-1 px-2 py-2 text-sm border border-gray-300 rounded-lg disabled:bg-gray-100"
+          />
+        </div>
+      </label>
+
+      <label class="text-xs text-gray-500">
+        <span class="block mb-1 font-semibold">Tipo de relación</span>
+        <select
+          [(ngModel)]="form.tipo_relacion"
+          [disabled]="!!editando"
+          class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white disabled:bg-gray-100"
+        >
+          <option *ngFor="let t of tiposRelacion" [value]="t">{{ t }}</option>
+        </select>
+      </label>
+
+      <label class="text-xs text-gray-500">
+        <span class="block mb-1 font-semibold">Confianza</span>
+        <select
+          [(ngModel)]="form.confianza"
+          class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white"
+        >
+          <option *ngFor="let c of confianzas" [value]="c">{{ c }}</option>
+        </select>
+      </label>
+
+      <label class="text-xs text-gray-500 md:col-span-2">
+        <span class="block mb-1 font-semibold">Fuente</span>
+        <select
+          [(ngModel)]="form.fuente"
+          class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white"
+        >
+          <option *ngFor="let f of fuentes" [value]="f">{{ f }}</option>
+        </select>
+      </label>
+
+      <label class="text-xs text-gray-500 md:col-span-4">
+        <span class="block mb-1 font-semibold">Justificación</span>
+        <input
+          [(ngModel)]="form.justificacion"
+          placeholder="Por qué existe esta relación (evidencia, documento, incidencia…)"
+          class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg"
+        />
+      </label>
+
+      <label *ngIf="editando" class="text-xs text-gray-600 flex items-center gap-2 md:col-span-2">
+        <input type="checkbox" [(ngModel)]="form.activo" class="accent-blue-600" />
+        Activa
+      </label>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button (click)="cancelar()" class="px-3 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg">
+        Cancelar
+      </button>
+      <button
+        (click)="guardar()"
+        [disabled]="guardando"
+        class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50"
+      >
+        {{ guardando ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="bg-white rounded-xl border border-gray-200 p-4">
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+      <label class="text-xs text-gray-500">
+        <span class="block mb-1">Tipo</span>
+        <select [(ngModel)]="filtroTipo" (change)="aplicar()" class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white">
+          <option value="">Todos</option>
+          <option *ngFor="let t of tiposRelacion" [value]="t">{{ t }}</option>
+        </select>
+      </label>
+      <label class="text-xs text-gray-500">
+        <span class="block mb-1">Fuente</span>
+        <select [(ngModel)]="filtroFuente" (change)="aplicar()" class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white">
+          <option value="">Todas</option>
+          <option *ngFor="let f of fuentes" [value]="f">{{ f }}</option>
+        </select>
+      </label>
+      <label class="text-xs text-gray-500">
+        <span class="block mb-1">Confianza</span>
+        <select [(ngModel)]="filtroConfianza" (change)="aplicar()" class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg bg-white">
+          <option value="">Todas</option>
+          <option *ngFor="let c of confianzas" [value]="c">{{ c }}</option>
+        </select>
+      </label>
+      <label class="text-xs text-gray-500 md:col-span-2">
+        <span class="block mb-1">Buscar código o justificación</span>
+        <input
+          [(ngModel)]="texto"
+          (keyup.enter)="aplicar()"
+          placeholder="MOD-SCG, CFG_COMPROBANTE…"
+          class="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg"
+        />
+      </label>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="bg-white rounded-xl border border-gray-200">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-800 text-sm">
+        Relaciones <span class="text-gray-400 font-normal">({{ total }})</span>
+      </h2>
+      <span class="text-xs text-gray-400">Página {{ pagina }} de {{ totalPaginas }}</span>
+    </div>
+
+    <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando relaciones…</div>
+
+    <div *ngIf="!cargando && !relaciones.length" class="p-8 text-center text-gray-400 text-sm">
+      No hay relaciones que coincidan con el filtro.
+    </div>
+
+    <table *ngIf="!cargando && relaciones.length" class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+        <tr>
+          <th class="text-left px-4 py-2">Origen</th>
+          <th class="text-left px-4 py-2 w-32">Relación</th>
+          <th class="text-left px-4 py-2">Destino</th>
+          <th class="text-left px-4 py-2 w-24">Fuente</th>
+          <th class="text-left px-4 py-2 w-24">Confianza</th>
+          <th class="text-left px-4 py-2 w-20">Activa</th>
+          <th class="text-right px-4 py-2 w-40"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of relaciones" class="border-t border-gray-100 align-top">
+          <td class="px-4 py-2">
+            <div class="text-gray-800">{{ r.origen_nombre || r.origen_codigo }}</div>
+            <div class="text-[11px] text-gray-400 font-mono">{{ r.origen_tipo }} · {{ r.origen_codigo }}</div>
+          </td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-blue-50 text-blue-700">
+              {{ r.tipo_relacion }}
+            </span>
+          </td>
+          <td class="px-4 py-2">
+            <div class="text-gray-800">{{ r.destino_nombre || r.destino_codigo }}</div>
+            <div class="text-[11px] text-gray-400 font-mono">{{ r.destino_tipo }} · {{ r.destino_codigo }}</div>
+          </td>
+          <td class="px-4 py-2 text-gray-600">{{ r.fuente }}</td>
+          <td class="px-4 py-2">
+            <span
+              class="px-2 py-0.5 rounded-full text-[11px]"
+              [ngClass]="r.confianza === 'alta' ? 'bg-emerald-50 text-emerald-700' : r.confianza === 'baja' ? 'bg-gray-100 text-gray-600' : 'bg-amber-50 text-amber-700'"
+            >
+              {{ r.confianza }}
+            </span>
+          </td>
+          <td class="px-4 py-2">
+            <span [ngClass]="r.activo ? 'text-emerald-600' : 'text-gray-400'">
+              {{ r.activo ? 'sí' : 'no' }}
+            </span>
+          </td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">
+            <button (click)="editar(r)" class="text-xs text-blue-600 hover:text-blue-800 mr-3">Editar</button>
+            <button
+              *ngIf="r.activo"
+              (click)="desactivar(r)"
+              class="text-xs text-red-600 hover:text-red-800"
+            >
+              Desactivar
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="flex items-center justify-end gap-2 px-4 py-3 border-t border-gray-100">
+      <button
+        (click)="irPagina(pagina - 1)"
+        [disabled]="pagina <= 1"
+        class="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg disabled:opacity-40"
+      >
+        Anterior
+      </button>
+      <button
+        (click)="irPagina(pagina + 1)"
+        [disabled]="pagina >= totalPaginas"
+        class="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg disabled:opacity-40"
+      >
+        Siguiente
+      </button>
+    </div>
+  </div>
+</div>

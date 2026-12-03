@@ -37,6 +37,8 @@ export class ActividadesService {
     numdoc?: string,
     fecini?: string,
     fecfin?: string,
+    cliente?: string,
+    idClient?: number,
     login?: string,
     page = 1,
     pageSize = 50,
@@ -53,11 +55,26 @@ export class ActividadesService {
     }
 
     const params: unknown[] = [numdoc || '', fecini || '1900-01-01', fecfin || '2999-12-31'];
-    let whereUser = '';
+    const condiciones: string[] = [];
+
+    // Filtro exacto por cliente (cuando se elige una sugerencia del autocompletado).
+    if (idClient) {
+      condiciones.push(`client.id_client = $${params.length + 1}`);
+      params.push(idClient);
+    } else if (cliente && cliente.trim()) {
+      // Filtro versátil por cliente: una sola caja de texto que busca por nombre
+      // o RIF (ILIKE, sin distinguir mayúsculas/minúsculas).
+      condiciones.push(
+        `(client.name ILIKE '%' || $${params.length + 1} || '%' OR client.rif ILIKE '%' || $${params.length + 1} || '%')`,
+      );
+      params.push(cliente.trim());
+    }
+
     if (!esAdmin && idUser !== undefined) {
-      whereUser = 'AND doc.id_user = $4';
+      condiciones.push(`doc.id_user = $${params.length + 1}`);
       params.push(idUser);
     }
+    const whereAdicional = condiciones.length ? `AND ${condiciones.join(' AND ')}` : '';
 
     // LEFT JOIN a sgh_users para que actividades sin id_user asignado (o cuyo
     // usuario no exista aún en sgh_users) sigan siendo visibles en el listado.
@@ -71,7 +88,7 @@ export class ActividadesService {
     const where = `
         WHERE doc.numdoc ILIKE '%' || $1 || '%'
           AND doc.date_document BETWEEN $2::date AND $3::date
-          ${whereUser}`;
+          ${whereAdicional}`;
 
     const filaTotal = await this.actividadRepo.query(
       `SELECT COUNT(*) AS total FROM (
@@ -457,12 +474,13 @@ export class ActividadesService {
 
     const filas: any[] = await this.actividadRepo.query(
       `
-      SELECT DISTINCT TMP.*, COALESCE(mt.file, '') AS file
+      SELECT DISTINCT TMP.*, COALESCE(mt.file, '') AS file,
+             COALESCE(att.total, 0) AS "adjuntosCount"
       FROM (
         SELECT client.rif, client.name, doc.id_activity AS "idActivity", doc.numdoc,
                doc.date_document AS "dateDocument", doc.hour_document AS "hourDocument",
                doc.note, doc.responsible, doc.status, doc.visit,
-               users.name_user AS "nameUser", typ.name_type AS "nameType",
+               users.id_user AS "idUser", users.name_user AS "nameUser", typ.name_type AS "nameType",
                dt.id_detail AS "idDetail", p.name_process AS "nameProcess",
                dt.situation, dt.mantis, dt.note AS "detalleNota", dt.hours, dt.online
         FROM sgh_activity doc
@@ -474,6 +492,12 @@ export class ActividadesService {
         WHERE doc.date_document BETWEEN $1::date AND $2::date ${whereAdicional}
       ) TMP
       LEFT OUTER JOIN sgh_metadata mt ON mt.id_activity = TMP."idActivity"
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS total
+        FROM sgh_activity_attachment a
+        WHERE a.id_activity = TMP."idActivity"
+          AND a.deleted_at IS NULL
+      ) att ON TRUE
       ORDER BY "dateDocument" ASC, "hourDocument" ASC, "idActivity" ASC, "idDetail" ASC
       `,
       valores,

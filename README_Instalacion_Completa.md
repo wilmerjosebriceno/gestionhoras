@@ -349,3 +349,12 @@ Abre en el navegador `http://IP_O_DOMINIO:8080`, inicia sesiÃ³n (`admin` / `123`
 - **Ayuda en lÃ­nea**: panel contextual por pantalla, contenido en `backend/ayuda/ayuda.json`.
 - **Iconos de mÃ³dulos**: COT â†’ `cotizacion.png`, SGH â†’ `documents.svg`.
 - **Seguridad**: solo permite entrar si el usuario estÃ¡ activo (`estact=1`), validado en login y en cada peticiÃ³n (JWT).
+
+---
+
+## Anexo: módulo GII (Gestión de Impacto)
+
+La instalación del módulo GII, sus dos grafos y los escenarios de regresión está en:
+
+**docs/GII-MANUAL-INSTALACION.md**
+

@@ -1,0 +1,206 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">Métricas de impacto</h1>
+      <p class="text-sm text-gray-500">
+        Cobertura, omisión y reincidencia del análisis de impacto.
+      </p>
+    </div>
+    <button
+      (click)="cargar()"
+      class="px-4 py-2 text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg"
+    >
+      Actualizar
+    </button>
+  </div>
+
+  <div *ngIf="cargando" class="p-10 text-center text-gray-400 text-sm">Cargando métricas…</div>
+
+  <ng-container *ngIf="!cargando && resumen">
+    <!-- KPIs -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-gray-800">{{ resumen.eventos }}</div>
+        <div class="text-xs text-gray-500">Eventos</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-red-600">{{ resumen.escrituras }}</div>
+        <div class="text-xs text-gray-500">Con escritura</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-emerald-600">{{ resumen.escenarios }}</div>
+        <div class="text-xs text-gray-500">Escenarios</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-gray-800">{{ resumen.incidentes }}</div>
+        <div class="text-xs text-gray-500">Incidencias</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-gray-800">{{ resumen.impactos }}</div>
+        <div class="text-xs text-gray-500">Impactos registrados</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-amber-600">{{ resumen.pendientes }}</div>
+        <div class="text-xs text-gray-500">Pendientes de prueba</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold" [ngClass]="resumen.omisiones ? 'text-red-600' : 'text-emerald-600'">
+          {{ resumen.omisiones }}
+        </div>
+        <div class="text-xs text-gray-500">Descartes sin justificar</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-2xl font-bold text-blue-600">{{ resumen.tickets_con_checklist }}</div>
+        <div class="text-xs text-gray-500">Tickets con checklist</div>
+      </div>
+    </div>
+
+    <!-- Cobertura -->
+    <div class="bg-white rounded-xl border border-gray-200">
+      <div class="px-4 py-3 border-b border-gray-100">
+        <h2 class="font-semibold text-gray-800 text-sm">
+          Cobertura de escenarios por módulo
+          <span class="text-gray-400 font-normal">({{ cobertura.length }} módulos)</span>
+        </h2>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+          <tr>
+            <th class="text-left px-4 py-2">Módulo</th>
+            <th class="text-left px-4 py-2 w-24">Criticidad</th>
+            <th class="text-right px-4 py-2 w-20">Eventos</th>
+            <th class="text-right px-4 py-2 w-24">Escrituras</th>
+            <th class="text-right px-4 py-2 w-24">Escenarios</th>
+            <th class="text-right px-4 py-2 w-24">Incidencias</th>
+            <th class="text-left px-4 py-2 w-32">Cobertura</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of cobertura" class="border-t border-gray-100">
+            <td class="px-4 py-2">
+              <div class="text-gray-800">{{ c.nombre }}</div>
+              <div class="text-[11px] text-gray-400 font-mono">{{ c.codigo }}</div>
+            </td>
+            <td class="px-4 py-2 text-gray-600">{{ c.criticidad }}</td>
+            <td class="px-4 py-2 text-right text-gray-600">{{ c.eventos }}</td>
+            <td class="px-4 py-2 text-right text-red-600">{{ c.escrituras }}</td>
+            <td class="px-4 py-2 text-right text-gray-700">{{ c.escenarios }}</td>
+            <td class="px-4 py-2 text-right text-gray-600">{{ c.incidentes }}</td>
+            <td class="px-4 py-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold" [ngClass]="claseCobertura(c.estado)">
+                {{ etiquetaCobertura(c.estado) }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <!-- Omision -->
+      <div class="bg-white rounded-xl border border-gray-200">
+        <div class="px-4 py-3 border-b border-gray-100">
+          <h2 class="font-semibold text-gray-800 text-sm">
+            Descartes sin justificación
+            <span class="text-gray-400 font-normal">({{ omision.length }})</span>
+          </h2>
+        </div>
+        <div *ngIf="!omision.length" class="p-6 text-center text-gray-400 text-sm">
+          Sin descartes injustificados.
+        </div>
+        <ul *ngIf="omision.length" class="divide-y divide-gray-100">
+          <li *ngFor="let o of omision" class="px-4 py-2 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] text-gray-400">{{ o.mantis_id || '—' }}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-red-50 text-red-700">{{ o.regla_codigo }}</span>
+            </div>
+            <div class="text-gray-700">{{ o.nodo_codigo }}</div>
+            <div class="text-[11px] text-gray-500">{{ o.resumen }}</div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Reincidencia -->
+      <div class="bg-white rounded-xl border border-gray-200">
+        <div class="px-4 py-3 border-b border-gray-100">
+          <h2 class="font-semibold text-gray-800 text-sm">
+            Reincidencia por artefacto
+            <span class="text-gray-400 font-normal">({{ reincidencia.length }})</span>
+          </h2>
+        </div>
+        <div *ngIf="!reincidencia.length" class="p-6 text-center text-gray-400 text-sm">
+          Sin artefactos con incidencias repetidas.
+        </div>
+        <ul *ngIf="reincidencia.length" class="divide-y divide-gray-100">
+          <li *ngFor="let r of reincidencia" class="px-4 py-2 text-sm">
+            <div class="text-gray-700 font-mono text-xs">{{ r.artefacto_raiz_codigo }}</div>
+            <div class="text-[11px] text-gray-500">
+              {{ r.incidentes }} incidencia(s) · {{ r.cerrados }} cerrada(s) ·
+              {{ r.primero | date: 'dd/MM/yyyy' }} → {{ r.ultimo | date: 'dd/MM/yyyy' }}
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <!-- Incidencias por modulo -->
+      <div class="bg-white rounded-xl border border-gray-200">
+        <div class="px-4 py-3 border-b border-gray-100">
+          <h2 class="font-semibold text-gray-800 text-sm">Incidencias por módulo reportado</h2>
+        </div>
+        <div *ngIf="!incidenciasModulo.length" class="p-6 text-center text-gray-400 text-sm">
+          Sin datos de Mantis.
+        </div>
+        <table *ngIf="incidenciasModulo.length" class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+            <tr>
+              <th class="text-left px-4 py-2">Módulo</th>
+              <th class="text-right px-4 py-2 w-24">Incid.</th>
+              <th class="text-right px-4 py-2 w-32">Módulos tocados</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of incidenciasModulo" class="border-t border-gray-100">
+              <td class="px-4 py-2 text-gray-800">{{ i.modulo || i.modulo_reportado || '—' }}</td>
+              <td class="px-4 py-2 text-right text-gray-600">{{ i.incidencias }}</td>
+              <td class="px-4 py-2 text-right text-gray-600">
+                {{ i.promedio_modulos_tocados }} ({{ i.con_multiples_modulos }} multi)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Impactos por modulo -->
+      <div class="bg-white rounded-xl border border-gray-200">
+        <div class="px-4 py-3 border-b border-gray-100">
+          <h2 class="font-semibold text-gray-800 text-sm">Impactos registrados por módulo</h2>
+        </div>
+        <div *ngIf="!impactosModulo.length" class="p-6 text-center text-gray-400 text-sm">
+          Todavía no hay checklists guardados.
+        </div>
+        <table *ngIf="impactosModulo.length" class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+            <tr>
+              <th class="text-left px-4 py-2">Módulo</th>
+              <th class="text-right px-4 py-2 w-16">Total</th>
+              <th class="text-right px-4 py-2 w-20">Pend.</th>
+              <th class="text-right px-4 py-2 w-20">Prob.</th>
+              <th class="text-right px-4 py-2 w-20">Desc.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of impactosModulo" class="border-t border-gray-100">
+              <td class="px-4 py-2 text-gray-800">{{ i.modulo }}</td>
+              <td class="px-4 py-2 text-right text-gray-700">{{ i.total }}</td>
+              <td class="px-4 py-2 text-right text-amber-600">{{ i.pendientes }}</td>
+              <td class="px-4 py-2 text-right text-emerald-600">{{ i.probados }}</td>
+              <td class="px-4 py-2 text-right text-slate-500">{{ i.descartados }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</div>

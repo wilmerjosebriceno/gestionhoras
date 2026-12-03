@@ -30,6 +30,7 @@ export const RUTAS_PERMISOS: Record<string, RutaPermiso> = {
   '/sgh/catalogos/tipos': { sistema: 'SGH', pagina: 'tipos' },
   '/sgh/catalogos/usuarios': { sistema: 'SGH', pagina: 'usuarios_sgh' },
   '/sgh/logos': { sistema: 'SGH', pagina: 'logos' },
+  '/sgh/emails': { sistema: 'SGH', pagina: 'emails' },
   '/sgh/monitor-horas': { sistema: 'SGH', pagina: 'monitor_horas' },
   '/sgh/monitor-horas-consulta': { sistema: 'SGH', pagina: 'monitor_horas_consulta' },
   '/sgh/mantis-reportes': { sistema: 'SGH', pagina: 'mantis_reportes' },
@@ -55,6 +56,21 @@ export const RUTAS_PERMISOS: Record<string, RutaPermiso> = {
   '/gpi/proyectos': { sistema: 'GPI', pagina: 'proyectos' },
   '/gpi/recursos': { sistema: 'GPI', pagina: 'recursos' },
   '/gpi/roles': { sistema: 'GPI', pagina: 'roles' },
+
+  // GCD (Gestión de Cambios y Documentación)
+  '/gcd': { sistema: 'GCD', pagina: 'dashboard' },
+  '/gcd/dashboard': { sistema: 'GCD', pagina: 'dashboard' },
+  '/gcd/cambios': { sistema: 'GCD', pagina: 'cambios' },
+  '/gcd/versiones': { sistema: 'GCD', pagina: 'versiones' },
+  '/gcd/catalogos': { sistema: 'GCD', pagina: 'catalogos' },
+  '/gcd/documentacion': { sistema: 'GCD', pagina: 'documentacion' },
+
+  // GII (Gestión de Impacto Integrado)
+  '/gii': { sistema: 'GII', pagina: 'impacto' },
+  '/gii/impacto': { sistema: 'GII', pagina: 'impacto' },
+  '/gii/incidencias': { sistema: 'GII', pagina: 'incidencias' },
+  '/gii/admin': { sistema: 'GII', pagina: 'admin' },
+  '/gii/metricas': { sistema: 'GII', pagina: 'metricas' },
 };
 
 /**

@@ -21,6 +21,7 @@
     <item nombre="Categorias de Consultor" pagina="categorias"/>
     <item nombre="Tipos de Actividad" pagina="tipos"/>
     <item nombre="Consultores" pagina="usuarios_sgh"/>
+    <item nombre="Correos de copia" pagina="emails"/>
   </menu>
 
 </sistema>

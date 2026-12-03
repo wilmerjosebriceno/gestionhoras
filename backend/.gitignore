@@ -2,7 +2,15 @@ node_modules/
 dist/
 coverage/
 .env
+.env_
 *.log
 
 # Documentos adjuntos de actividad (archivos subidos por usuarios)
 storage/actividades/
+
+# Paquetes de despliegue GII (se generan, no se versionan)
+releases/
+
+# Salidas generadas por el extractor GII (no se versionan)
+scripts/gii/extraer/*.csv
+scripts/gii/extraer/tablas_bd.txt

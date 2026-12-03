@@ -16,10 +16,12 @@ import { CotTasaIva } from './entities/cot-tasa-iva.entity';
 import { CotRangoUsuario } from './entities/cot-rango-usuario.entity';
 import { CotTarifa } from './entities/cot-tarifa.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
+import { SghEmailModule } from '../sgh/emails/sgh-email.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([CotClient, Region, CotTemplate, Budget, CotDtBudget, CotBudgetHistory, Correlativo, CotEmpresa, CotTasaIva, CotRangoUsuario, CotTarifa, Usuario]),
+    SghEmailModule,
   ],
   controllers: [CotizacionesController],
   providers: [CotizacionesService, PdfCotizacionService, MailService],

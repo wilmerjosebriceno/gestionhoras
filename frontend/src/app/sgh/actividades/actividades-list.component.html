@@ -10,6 +10,27 @@
       <input [(ngModel)]="filtroNumdoc" (keyup.enter)="cargar()" name="fnumdoc"
         class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg text-gray-800 text-sm" />
     </div>
+    <div class="relative">
+      <label class="block text-xs text-gray-500 mb-1">Cliente (nombre o RIF)</label>
+      <div *ngIf="clienteSeleccionado" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-green-100 text-green-800 text-sm">
+        <span class="font-mono">{{ clienteSeleccionado.rif }}</span>
+        <span>{{ clienteSeleccionado.name }}</span>
+        <button type="button" (click)="quitarCliente()" class="text-green-700 hover:text-red-700" title="Quitar filtro de cliente">✕</button>
+      </div>
+      <div *ngIf="!clienteSeleccionado">
+        <input [ngModel]="filtroCliente" (ngModelChange)="filtroCliente = $event; onClienteInput()" (keyup.enter)="aplicarFiltros()"
+          name="fcliente" placeholder="Nombre o RIF" autocomplete="off"
+          class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg text-gray-800 text-sm w-64" />
+        <div *ngIf="sugerencias.length" class="absolute z-10 mt-1 w-96 bg-white border border-gray-200 rounded-lg shadow-lg">
+          <div *ngFor="let c of sugerencias" (click)="elegirCliente(c)"
+            class="px-3 py-2 cursor-pointer hover:bg-gray-100 text-sm">
+            <span class="font-mono text-blue-600">{{ c.rif }}</span>
+            <span class="text-gray-700"> · {{ c.name }}</span>
+          </div>
+        </div>
+        <div *ngIf="buscandoClientes" class="text-xs text-gray-400 mt-1">Buscando clientes…</div>
+      </div>
+    </div>
     <div>
       <label class="block text-xs text-gray-500 mb-1">Desde</label>
       <input type="date" [(ngModel)]="fecini" name="fecini"
@@ -57,12 +78,19 @@
             </span>
           </td>
           <td class="px-4 py-3 text-center">
-            <a *ngIf="a.adjuntosCount" [routerLink]="['/sgh/actividades', a.idActivity]"
-              class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200"
-              [title]="a.adjuntosCount + ' documento(s) adjunto(s)'">
-              📎 {{ a.adjuntosCount }}
-            </a>
-            <span *ngIf="!a.adjuntosCount" class="text-gray-300">—</span>
+            <div class="inline-flex items-center gap-1">
+              <a *ngIf="a.adjuntosCount" [routerLink]="['/sgh/actividades', a.idActivity]"
+                class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200"
+                [title]="a.adjuntosCount + ' documento(s) adjunto(s)'">
+                📎 {{ a.adjuntosCount }}
+              </a>
+              <button *ngIf="a.adjuntosCount" (click)="descargarAdjuntos(a)"
+                class="inline-flex items-center px-2 py-1 text-xs rounded-full bg-green-100 text-green-700 hover:bg-green-200"
+                title="Descargar todos los adjuntos (ZIP)">
+                ⬇ ZIP
+              </button>
+              <span *ngIf="!a.adjuntosCount" class="text-gray-300">—</span>
+            </div>
           </td>
           <td class="px-4 py-3 text-right space-x-2">
             <a [routerLink]="['/sgh/actividades', a.idActivity]" class="text-blue-400 hover:text-blue-300">Ver</a>

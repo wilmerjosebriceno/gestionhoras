@@ -6,6 +6,34 @@
     </button>
   </div>
 
+  <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-indigo-100 shadow-sm px-5 py-4 text-center">
+    <h2 class="text-sm font-semibold text-gray-800">Copias ocultas de cotizaciones</h2>
+    <p class="text-[11px] text-gray-500 mt-1">
+      Se envían en copia oculta (BCC); el cliente no ve estas direcciones.
+    </p>
+
+    <div *ngIf="emailsCopia.length" class="mt-3 flex flex-wrap justify-center gap-2">
+      <span
+        *ngFor="let correo of emailsCopia"
+        class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium"
+      >
+        {{ correo }}
+      </span>
+    </div>
+
+    <p *ngIf="!emailsCopia.length" class="mt-3 text-xs text-gray-400">
+      No hay correos configurados para cotizaciones.
+    </p>
+
+    <button
+      *ngIf="puedeAdministrarEmails"
+      (click)="irEmails()"
+      class="mt-3 text-[11px] text-blue-600 hover:text-blue-800 font-medium"
+    >
+      Administrar en Gestión de Horas →
+    </button>
+  </div>
+
   <div class="bg-white rounded-xl border border-gray-200">
     <div class="px-5 py-3 border-b border-gray-200 flex flex-wrap items-end gap-3">
       <div class="flex-1 min-w-[220px]">

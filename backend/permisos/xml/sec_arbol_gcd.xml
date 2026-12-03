@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sistema nombre="Gestión de Cambios" id="gcd">
+
+  <menu nombre="Procesos">
+    <item nombre="Dashboard" pagina="dashboard"/>
+    <item nombre="Cambios" pagina="cambios"/>
+    <item nombre="Versiones / Releases" pagina="versiones"/>
+    <item nombre="Base de Conocimiento" pagina="documentacion"/>
+  </menu>
+
+  <menu nombre="Catalogos">
+    <item nombre="Módulos y Procesos" pagina="catalogos"/>
+    <item nombre="Personas y Roles" pagina="catalogos"/>
+  </menu>
+
+</sistema>

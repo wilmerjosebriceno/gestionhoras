@@ -17,6 +17,8 @@ import { AyudaModule } from './ayuda/ayuda.module';
 import { MantisModule } from './mantis/mantis.module';
 import { SoporteModule } from './soporte/soporte.module';
 import { GpiModule } from './gpi/gpi.module';
+import { GcdModule } from './gcd/gcd.module';
+import { GiiModule } from './gii/gii.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RequiereAdminGuard } from './common/guards/requiere-admin.guard';
 import { PermisosGuard } from './common/guards/permisos.guard';
@@ -44,6 +46,8 @@ import { AllExceptionsFilter } from './common/filters/http-exception.filter';
     MantisModule,
     SoporteModule,
     GpiModule,
+    GcdModule,
+    GiiModule,
   ],
   providers: [
     {

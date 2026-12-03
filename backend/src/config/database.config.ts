@@ -24,6 +24,7 @@ import { CronProyecto } from '../sgh/entities/cron-proyecto.entity';
 import { CronHito } from '../sgh/entities/cron-hito.entity';
 import { CronSeguimiento } from '../sgh/entities/cron-seguimiento.entity';
 import { SghId } from '../sgh/entities/sgh-id.entity';
+import { SghEmail } from '../sgh/emails/entities/sgh-email.entity';
 import { ScrinActivity } from '../sgh/entities/scrin-activity.entity';
 import { ScrinSummary } from '../sgh/entities/scrin-summary.entity';
 import { ScrinProjectMap } from '../sgh/entities/scrin-project-map.entity';
@@ -82,6 +83,7 @@ const databaseConfig: TypeOrmModuleOptions = {
     CronHito,
     CronSeguimiento,
     SghId,
+    SghEmail,
     ScrinActivity,
     ScrinSummary,
     ScrinProjectMap,

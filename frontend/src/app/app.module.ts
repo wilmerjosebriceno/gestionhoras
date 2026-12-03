@@ -25,6 +25,8 @@ const routes: Routes = [
       { path: 'cot', canActivate: [PermisoGuard], loadChildren: () => import('./cotizaciones/cotizaciones.module').then((m) => m.CotizacionesModule) },
       { path: 'soporte', canActivate: [PermisoGuard], loadChildren: () => import('./soporte/soporte.module').then((m) => m.SoporteModule) },
       { path: 'gpi', canActivate: [PermisoGuard], loadChildren: () => import('./gpi/gpi.module').then((m) => m.GpiModule) },
+      { path: 'gcd', canActivate: [PermisoGuard], loadChildren: () => import('./gcd/gcd.module').then((m) => m.GcdModule) },
+      { path: 'gii', canActivate: [PermisoGuard], loadChildren: () => import('./gii/gii.module').then((m) => m.GiiModule) },
       { path: 'sin-acceso', component: SinAccesoComponent },
     ],
   },

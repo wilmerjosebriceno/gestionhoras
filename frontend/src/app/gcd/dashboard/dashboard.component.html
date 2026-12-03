@@ -1,0 +1,136 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">Gestión de Cambios</h1>
+      <p class="text-sm text-gray-500">Registro, validación y documentación de cambios del ERP SIGESP.</p>
+    </div>
+    <button (click)="cargar()" class="px-4 py-2 text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg">Actualizar</button>
+  </div>
+
+  <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando indicadores…</div>
+
+  <ng-container *ngIf="!cargando && data">
+    <!-- KPIs -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-xs text-gray-500">Total cambios</div>
+        <div class="text-2xl font-bold text-gray-800">{{ data.resumen.total ?? 0 }}</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-xs text-gray-500">Abiertos</div>
+        <div class="text-2xl font-bold text-blue-600">{{ data.resumen.abiertos ?? 0 }}</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-xs text-gray-500">En pruebas</div>
+        <div class="text-2xl font-bold text-amber-600">{{ data.resumen.en_pruebas ?? 0 }}</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <div class="text-xs text-gray-500">Publicados / cerrados</div>
+        <div class="text-2xl font-bold text-emerald-600">{{ data.resumen.publicados ?? 0 }}</div>
+      </div>
+    </div>
+
+    <!-- Indicador de documentación -->
+    <div class="bg-white rounded-xl border border-gray-200 p-4">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="font-semibold text-gray-800 text-sm">Cambios cerrados con documentación completa</h2>
+        <span class="text-sm font-semibold" [class.text-emerald-600]="data.indicador.pctDoc === 100" [class.text-amber-600]="data.indicador.pctDoc < 100">
+          {{ data.indicador.pctDoc }}% ({{ data.indicador.cerradosConDoc }} de {{ data.indicador.cerrados }})
+        </span>
+      </div>
+      <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+        <div class="h-full bg-emerald-500" [style.width.%]="data.indicador.pctDoc"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Por estado -->
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <h2 class="font-semibold text-gray-800 text-sm mb-3">Cambios por estado</h2>
+        <div class="space-y-2">
+          <div *ngFor="let e of data.porEstado" class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-xs w-40 truncate" [class]="claseEstado(e.estado)">{{ etiquetaEstado(e.estado) }}</span>
+            <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-500" [style.width.%]="(e.total / max(data.porEstado)) * 100"></div>
+            </div>
+            <span class="text-xs text-gray-600 w-6 text-right">{{ e.total }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Por tipo -->
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <h2 class="font-semibold text-gray-800 text-sm mb-3">Cambios por tipo</h2>
+        <div class="space-y-2">
+          <div *ngFor="let t of data.porTipo" class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-xs w-24 text-center" [class]="claseTipo(t.tipo)">{{ etiquetaTipo(t.tipo) }}</span>
+            <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500" [style.width.%]="(t.total / max(data.porTipo)) * 100"></div>
+            </div>
+            <span class="text-xs text-gray-600 w-6 text-right">{{ t.total }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Por módulo -->
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <h2 class="font-semibold text-gray-800 text-sm mb-3">Por módulo del ERP</h2>
+        <div class="space-y-2">
+          <div *ngFor="let m of data.porModulo.slice(0, 8)" class="flex items-center gap-2">
+            <span class="text-xs text-gray-700 w-40 truncate">{{ m.modulo }}</span>
+            <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-500" [style.width.%]="(m.total / max(data.porModulo)) * 100"></div>
+            </div>
+            <span class="text-xs text-gray-600 w-6 text-right">{{ m.total }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Por versión -->
+      <div class="bg-white rounded-xl border border-gray-200 p-4">
+        <h2 class="font-semibold text-gray-800 text-sm mb-3">Por versión / release</h2>
+        <div class="space-y-2">
+          <div *ngFor="let v of data.porVersion.slice(0, 8)" class="flex items-center gap-2">
+            <span class="text-xs font-mono text-gray-700 w-24">{{ v.version }}</span>
+            <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-purple-500" [style.width.%]="(v.total / max(data.porVersion)) * 100"></div>
+            </div>
+            <span class="text-xs text-gray-600 w-6 text-right">{{ v.total }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recientes -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-gray-200">
+        <h2 class="font-semibold text-gray-800 text-sm">Cambios recientes</h2>
+      </div>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+            <th class="px-4 py-2">Código</th>
+            <th class="px-4 py-2">Título</th>
+            <th class="px-4 py-2">Tipo</th>
+            <th class="px-4 py-2">Estado</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let r of data.recientes" class="hover:bg-gray-50">
+            <td class="px-4 py-2 font-mono text-gray-700">{{ r.codigo }}</td>
+            <td class="px-4 py-2 text-gray-800">{{ r.titulo }}</td>
+            <td class="px-4 py-2">
+              <span class="px-2 py-0.5 rounded-full text-xs" [class]="claseTipo(r.tipo)">{{ etiquetaTipo(r.tipo) }}</span>
+            </td>
+            <td class="px-4 py-2">
+              <span class="px-2 py-0.5 rounded-full text-xs" [class]="claseEstado(r.estado)">{{ etiquetaEstado(r.estado) }}</span>
+            </td>
+          </tr>
+          <tr *ngIf="!data.recientes?.length">
+            <td colspan="4" class="px-4 py-6 text-center text-gray-400">Aún no hay cambios registrados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</div>

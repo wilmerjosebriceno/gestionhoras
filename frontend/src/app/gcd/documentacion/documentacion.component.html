@@ -1,0 +1,85 @@
+<div class="space-y-6">
+  <div>
+    <h1 class="text-xl font-bold text-gray-800">Base de Conocimiento</h1>
+    <p class="text-sm text-gray-500">Documentación publicada de cambios, mejoras y nuevos procesos para consultores.</p>
+  </div>
+
+  <!-- Filtros -->
+  <div class="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-[220px]">
+      <label class="block text-xs text-gray-500 font-medium mb-1">Buscar</label>
+      <input [(ngModel)]="search" (keyup.enter)="buscar()"
+             class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+             placeholder="Título, contenido o código" />
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 font-medium mb-1">Tipo</label>
+      <select [(ngModel)]="tipo" class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+        <option value="">Todos</option>
+        <option *ngFor="let t of tipos" [value]="t">{{ etiquetaTipo(t) }}</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 font-medium mb-1">Módulo</label>
+      <select [(ngModel)]="idModulo" class="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+        <option [ngValue]="null">Todos</option>
+        <option *ngFor="let m of modulos" [ngValue]="m.id_modulo">{{ m.nombre }}</option>
+      </select>
+    </div>
+    <button (click)="buscar()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Filtrar</button>
+  </div>
+
+  <!-- Listado -->
+  <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando documentación…</div>
+
+  <div *ngIf="!cargando && !docs.length" class="p-8 text-center text-gray-400 text-sm">No hay documentación publicada todavía.</div>
+
+  <div *ngIf="!cargando && docs.length" class="space-y-3">
+    <div *ngFor="let d of docs" class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <button (click)="toggle(d.id_cambio)" class="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-mono text-xs text-gray-500">{{ d.codigo }}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs" [class]="claseTipo(d.tipo)">{{ etiquetaTipo(d.tipo) }}</span>
+            <span class="text-xs text-gray-500">{{ d.modulo_nombre || 'Sin módulo' }}</span>
+            <span *ngIf="d.version_numero" class="text-xs font-mono text-gray-400">{{ d.version_numero }}</span>
+          </div>
+          <div class="font-semibold text-gray-800 text-sm mt-1">{{ d.doc_titulo || d.titulo }}</div>
+          <div class="text-xs text-gray-500 mt-1">
+            Por {{ d.autor_nombre || '—' }} · {{ d.fecha_actualizacion | date: 'dd/MM/yyyy' }} · v{{ d.doc_version }}
+          </div>
+        </div>
+        <span class="text-gray-400 text-sm shrink-0">{{ abierto === d.id_cambio ? '▲' : '▼' }}</span>
+      </button>
+
+      <div *ngIf="abierto === d.id_cambio" class="px-4 pb-4 border-t border-gray-100 pt-3 space-y-3">
+        <div *ngIf="d.objetivo" class="text-sm">
+          <div class="text-xs text-gray-500 font-medium mb-1">Objetivo</div>
+          <div class="text-gray-700">{{ d.objetivo }}</div>
+        </div>
+        <div *ngIf="d.condiciones_previas" class="text-sm">
+          <div class="text-xs text-gray-500 font-medium mb-1">Condiciones previas</div>
+          <div class="text-gray-700">{{ d.condiciones_previas }}</div>
+        </div>
+        <div *ngIf="d.condiciones_posteriores" class="text-sm">
+          <div class="text-xs text-gray-500 font-medium mb-1">Condiciones posteriores</div>
+          <div class="text-gray-700">{{ d.condiciones_posteriores }}</div>
+        </div>
+        <div class="text-sm">
+          <div class="text-xs text-gray-500 font-medium mb-1">Contenido</div>
+          <div class="text-gray-700 whitespace-pre-wrap">{{ d.doc_contenido || '—' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paginación -->
+  <div *ngIf="totalPaginas > 1" class="flex items-center justify-between text-sm text-gray-600">
+    <span>{{ total }} documento(s)</span>
+    <div class="flex gap-2">
+      <button (click)="irAPagina(page - 1)" [disabled]="page <= 1" class="px-3 py-1 rounded border border-gray-300 disabled:opacity-40">Anterior</button>
+      <span class="px-2 py-1">Página {{ page }} / {{ totalPaginas }}</span>
+      <button (click)="irAPagina(page + 1)" [disabled]="page >= totalPaginas" class="px-3 py-1 rounded border border-gray-300 disabled:opacity-40">Siguiente</button>
+    </div>
+  </div>
+</div>

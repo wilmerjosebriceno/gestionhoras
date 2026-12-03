@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { SwalService } from '../../core/services/swal.service';
 import { abrirPdf } from '../../core/utils/pdf.util';
 import { descargarCsv } from '../../core/utils/csv.util';
+import { descargarBlob } from '../../core/utils/descarga.util';
 import { TipoActividad, Proceso, Cliente, UsuarioSgh } from '../models/sgh.models';
 
 export interface FilaReporte {
@@ -21,6 +22,7 @@ export interface FilaReporte {
   hours?: number;
   mantis?: string;
   status?: number;
+  adjuntosCount?: number;
 }
 
 @Component({
@@ -161,6 +163,177 @@ export class ReportesComponent implements OnInit {
 
   totalHoras(): number {
     return this.filas.reduce((acc, f) => acc + Number(f.hours || 0), 0);
+  }
+
+  /** Actividades distintas con adjuntos (el reporte trae una fila por detalle). */
+  get actividadesConAdjuntos(): number {
+    return new Set(
+      this.filas
+        .filter((f) => Number(f.adjuntosCount) > 0)
+        .map((f) => f.idActivity),
+    ).size;
+  }
+
+  /** Total de adjuntos, sin duplicar actividades repetidas por detalle. */
+  get totalAdjuntos(): number {
+    const porActividad = new Map<number, number>();
+    for (const f of this.filas) {
+      const n = Number(f.adjuntosCount) || 0;
+      const previo = porActividad.get(f.idActivity) ?? 0;
+      if (n > previo) porActividad.set(f.idActivity, n);
+    }
+    return [...porActividad.values()].reduce((a, b) => a + b, 0);
+  }
+
+  /** ZIP consolidado con los adjuntos de las actividades del reporte. */
+  descargarAdjuntosReporte(): void {
+    if (!this.fecini || !this.fecfin) {
+      this.swal.advertencia('Rango de fechas', 'Indique la fecha Desde y Hasta.');
+      return;
+    }
+    if (this.consultado && !this.totalAdjuntos) {
+      this.swal.advertencia(
+        'Sin adjuntos',
+        'Las actividades del reporte no tienen documentos adjuntos.',
+      );
+      return;
+    }
+
+    this.swal.cargando('Preparando ZIP de adjuntos...');
+    this.service
+      .descargarAdjuntosReporte({
+        fecini: this.fecini,
+        fecfin: this.fecfin,
+        idType: this.idType,
+        idProcess: this.idProcess,
+        idClient: this.idClient,
+        online: this.online,
+        idUser: this.esAdminReportes ? this.idUser : this.miIdUser,
+      })
+      .subscribe({
+        next: (blob) => {
+          this.swal.cerrar();
+          descargarBlob(blob, `adjuntos-reporte-${this.fecini}_${this.fecfin}.zip`);
+        },
+        error: () => {
+          this.swal.cerrar();
+          this.swal.error(
+            'Error al descargar',
+            'No se pudo generar el ZIP de adjuntos del reporte.',
+          );
+        },
+      });
+  }
+
+  /** ZIP de una sola actividad, igual que en Actividades/Horas. */
+  descargarAdjuntosFila(f: FilaReporte): void {
+    if (!f.adjuntosCount) return;
+    this.swal.cargando(`Preparando ZIP (${f.adjuntosCount} adjunto(s))...`);
+    this.service.descargarAdjuntosZip(f.idActivity).subscribe({
+      next: (blob) => {
+        this.swal.cerrar();
+        descargarBlob(blob, `actividad-${f.numdoc}-adjuntos.zip`);
+      },
+      error: () => {
+        this.swal.cerrar();
+        this.swal.error('Error al descargar', 'No se pudo generar el ZIP de adjuntos');
+      },
+    });
+  }
+
+  // Exportación con el modelo de horas (PDF resumen / Excel 3 hojas)
+  modeloVisible = false;
+  tarifaInterna = 6;
+  tarifaConsultoria = 30;
+  generandoModelo: 'pdf' | 'xlsx' | null = null;
+
+  abrirModelo(): void {
+    if (!this.fecini || !this.fecfin) {
+      this.swal.advertencia('Rango de fechas', 'Indique la fecha Desde y Hasta.');
+      return;
+    }
+    this.modeloVisible = true;
+  }
+
+  cerrarModelo(): void {
+    if (!this.generandoModelo) this.modeloVisible = false;
+  }
+
+  exportarModelo(formato: 'pdf' | 'xlsx'): void {
+    if (!this.fecini || !this.fecfin) {
+      this.swal.advertencia('Rango de fechas', 'Indique la fecha Desde y Hasta.');
+      return;
+    }
+    const interna = Number(this.tarifaInterna);
+    const consultoria = Number(this.tarifaConsultoria);
+    if (
+      !Number.isFinite(interna) ||
+      interna < 0 ||
+      !Number.isFinite(consultoria) ||
+      consultoria < 0
+    ) {
+      this.swal.advertencia(
+        'Tarifas',
+        'Indique tarifas válidas (mayores o iguales a 0).',
+      );
+      return;
+    }
+
+    this.generandoModelo = formato;
+    this.swal.cargando(
+      formato === 'pdf' ? 'Generando PDF modelo...' : 'Generando Excel modelo...',
+    );
+
+    const params = {
+      fecini: this.fecini,
+      fecfin: this.fecfin,
+      idType: this.idType,
+      idProcess: this.idProcess,
+      idClient: this.idClient,
+      online: this.online,
+      idUser: this.esAdminReportes ? this.idUser : this.miIdUser,
+      tarifaInterna: interna,
+      tarifaConsultoria: consultoria,
+    };
+
+    const peticion =
+      formato === 'pdf'
+        ? this.service.modeloPdf(params)
+        : this.service.modeloExcel(params);
+
+    peticion.subscribe({
+      next: (blob) => {
+        this.swal.cerrar();
+        this.generandoModelo = null;
+        this.modeloVisible = false;
+        descargarBlob(blob, this.nombreModelo(formato));
+      },
+      error: () => {
+        this.swal.cerrar();
+        this.generandoModelo = null;
+        this.swal.error('Error al generar', 'No se pudo generar el reporte modelo.');
+      },
+    });
+  }
+
+  private nombreModelo(extension: 'pdf' | 'xlsx'): string {
+    const usuarios = [
+      ...new Set(
+        this.filas
+          .map((f) => String(f.nameUser || '').trim())
+          .filter((u) => !!u),
+      ),
+    ];
+    const sufijo =
+      usuarios.length === 1
+        ? `_${usuarios[0]
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^A-Za-z0-9]/g, '')}`
+        : usuarios.length > 1
+          ? '_Varios'
+          : '';
+    return `resumen-horas_${this.fecini}_${this.fecfin}${sufijo}.${extension}`;
   }
 
   exportarPdf(): void {

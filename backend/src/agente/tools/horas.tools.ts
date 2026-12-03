@@ -143,6 +143,8 @@ export function crearHerramientasHoras(
           args?.numdoc,
           args?.de,
           args?.hasta,
+          undefined,
+          undefined,
           ctx?.login,
           page,
           limite,

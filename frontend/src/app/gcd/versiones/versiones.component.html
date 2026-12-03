@@ -1,0 +1,94 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">Versiones / Releases</h1>
+      <p class="text-sm text-gray-500">Control de versionado secuencial (R2026.01, R2026.02, …).</p>
+    </div>
+    <button (click)="nuevo()" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">+ Nueva versión</button>
+  </div>
+
+  <!-- Formulario -->
+  <div *ngIf="mostrarForm" class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+    <h2 class="font-semibold text-gray-800">Nueva versión</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Número *</label>
+        <input [(ngModel)]="form.numero" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 font-mono" placeholder="R2026.01" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Nombre</label>
+        <input [(ngModel)]="form.nombre" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" placeholder="Ej. Versión de Facturación" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Fecha planificada</label>
+        <input type="date" [(ngModel)]="form.fechaPlanificada" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 font-medium mb-1">Estado</label>
+        <select [(ngModel)]="form.estado" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <option value="planificada">Planificada</option>
+          <option value="en_desarrollo">En desarrollo</option>
+          <option value="en_pruebas">En pruebas</option>
+        </select>
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-xs text-gray-500 font-medium mb-1">Descripción</label>
+        <textarea rows="2" [(ngModel)]="form.descripcion" class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2"></textarea>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button (click)="guardar()" [disabled]="guardando"
+              class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">
+        {{ guardando ? 'Guardando…' : 'Guardar' }}
+      </button>
+      <button (click)="cancelar()" class="px-4 py-2 text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Release notes -->
+  <div *ngIf="release" class="bg-white rounded-xl border border-gray-200 p-4">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-semibold text-gray-800">Release Notes — {{ release.version.numero }}</h2>
+      <button (click)="cerrarRelease()" class="text-sm text-gray-500 hover:text-gray-700">Cerrar ✕</button>
+    </div>
+    <pre class="text-sm text-gray-700 whitespace-pre-wrap bg-gray-50 rounded-lg p-3">{{ release.texto }}</pre>
+  </div>
+
+  <!-- Tabla -->
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div *ngIf="cargando" class="p-8 text-center text-gray-400 text-sm">Cargando versiones…</div>
+    <table *ngIf="!cargando" class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+          <th class="px-4 py-3">Número</th>
+          <th class="px-4 py-3">Nombre</th>
+          <th class="px-4 py-3">Estado</th>
+          <th class="px-4 py-3 text-center">Cambios</th>
+          <th class="px-4 py-3 text-center">Cerrados</th>
+          <th class="px-4 py-3">Fecha publicación</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <tr *ngFor="let v of versiones" class="hover:bg-gray-50">
+          <td class="px-4 py-2 font-mono text-gray-700">{{ v.numero }}</td>
+          <td class="px-4 py-2 text-gray-800">{{ v.nombre || '—' }}</td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-0.5 rounded-full text-xs" [class]="clase(v.estado)">{{ etiqueta(v.estado) }}</span>
+          </td>
+          <td class="px-4 py-2 text-center text-gray-600">{{ v.cambios ?? 0 }}</td>
+          <td class="px-4 py-2 text-center text-gray-600">{{ v.cerrados ?? 0 }}</td>
+          <td class="px-4 py-2 text-gray-600">{{ v.fecha_publicacion || '—' }}</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">
+            <button (click)="verReleaseNotes(v)" class="text-blue-600 hover:underline text-xs mr-2">Release notes</button>
+            <button *ngIf="v.estado !== 'publicada'" (click)="publicar(v)" class="text-emerald-600 hover:underline text-xs mr-2">Publicar</button>
+            <button (click)="eliminar(v)" class="text-red-600 hover:underline text-xs">Eliminar</button>
+          </td>
+        </tr>
+        <tr *ngIf="!versiones.length">
+          <td colspan="7" class="px-4 py-8 text-center text-gray-400">No hay versiones registradas.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
