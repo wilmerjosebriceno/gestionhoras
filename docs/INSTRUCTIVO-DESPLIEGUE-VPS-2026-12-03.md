@@ -283,7 +283,7 @@ where schemaname='sgh' and tablename='email';
 "
 ```
 
-Debe tener 7 columnas y el índice único `ux_sgh_email_email`.
+Debe tener 8 columnas (incluida `celular`) y el índice único `ux_sgh_email_email`.
 
 > El backend también crea/verifica `sgh.email` al arrancar
 > (`SghEmailSchemaService`). Si el usuario de la app no tiene `CREATE` en la
