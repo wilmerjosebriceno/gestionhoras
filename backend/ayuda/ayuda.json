@@ -800,7 +800,7 @@
     "secciones": [
       { "titulo": "Descripción", "texto": "Catálogo de correos internos que reciben copia oculta (BCC) cuando se envía una cotización o una respuesta de Soporte al cliente. Incluye un celular de referencia. Las direcciones no son visibles para el cliente." },
       { "titulo": "Cómo usarlo", "texto": "Escriba el correo, el celular de referencia y marque Cotizaciones, Soporte o ambos. Use Editar para cambiar los datos o los flags, y Desactivar para dejar de enviarle copias sin borrar el registro." },
-      { "titulo": "Reglas", "texto": "Solo los correos activos reciben copias. Si un correo tiene ambos flags en 0 queda registrado pero no se usa. El celular de los correos con Cotizaciones se muestra como teléfono de contacto en la cotización; el BCC se envía al correo. El sistema excluye al destinatario principal y a los CC para no duplicar el envío." },
+      { "titulo": "Reglas", "texto": "Solo los correos activos reciben copias. Si un correo tiene ambos flags en 0 queda registrado pero no se usa. Si marca Cotizaciones, el celular es obligatorio y se muestra como teléfono de contacto en la cotización; el BCC se envía al correo. El sistema excluye al destinatario principal y a los CC para no duplicar el envío." },
       { "titulo": "Dónde se usa", "texto": "Cotizaciones agrega estos correos en BCC al enviar el PDF y muestra sus celulares como teléfonos de contacto en la cotización. Soporte los agrega en la carta de cierre, en el envío de la incidencia y en el seguimiento al cliente." }
     ]
   }

@@ -53,15 +53,23 @@ export class SghEmailService {
 
   async crear(dto: CrearSghEmailDto): Promise<SghEmail> {
     const email = this.normalizar(dto.email);
+    const celular = this.normalizarCelular(dto.celular);
+    const envioCotizacion = dto.envio_cotizacion ?? 0;
+
+    if (envioCotizacion === 1 && !celular) {
+      throw new BadRequestException(
+        'Si el correo recibe cotizaciones, indique un celular para que aparezca en el PDF',
+      );
+    }
     if (await this.existe(email)) {
       throw new ConflictException(`El correo ${email} ya existe`);
     }
 
     const fila = this.repo.create({
       email,
-      celular: this.normalizarCelular(dto.celular),
+      celular,
       envioSoporte: dto.envio_soporte ?? 0,
-      envioCotizacion: dto.envio_cotizacion ?? 0,
+      envioCotizacion,
       activo: 1,
     });
 
@@ -91,12 +99,25 @@ export class SghEmailService {
       }
       fila.email = email;
     }
-    if (dto.celular !== undefined) {
-      fila.celular = this.normalizarCelular(dto.celular);
+    const celular =
+      dto.celular !== undefined
+        ? this.normalizarCelular(dto.celular)
+        : fila.celular;
+    const envioCotizacion =
+      dto.envio_cotizacion !== undefined
+        ? dto.envio_cotizacion
+        : fila.envioCotizacion;
+
+    if (envioCotizacion === 1 && !celular) {
+      throw new BadRequestException(
+        'Si el correo recibe cotizaciones, indique un celular para que aparezca en el PDF',
+      );
     }
+
+    if (dto.celular !== undefined) fila.celular = celular;
     if (dto.envio_soporte !== undefined) fila.envioSoporte = dto.envio_soporte;
     if (dto.envio_cotizacion !== undefined) {
-      fila.envioCotizacion = dto.envio_cotizacion;
+      fila.envioCotizacion = envioCotizacion;
     }
     if (dto.activo !== undefined) fila.activo = dto.activo;
 

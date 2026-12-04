@@ -98,9 +98,18 @@ export class EmailsComponent implements OnInit {
       return;
     }
 
+    const celular = this.form.celular.trim();
+    if (this.form.cotizacion && !celular) {
+      this.swal.advertencia(
+        'Celular requerido',
+        'Si el contacto recibe cotizaciones, indique un celular para que aparezca en el PDF.',
+      );
+      return;
+    }
+
     const payload = {
       email,
-      celular: this.form.celular.trim(),
+      celular,
       envio_soporte: this.form.soporte ? 1 : 0,
       envio_cotizacion: this.form.cotizacion ? 1 : 0,
     };

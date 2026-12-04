@@ -79,6 +79,10 @@
         </button>
       </div>
     </div>
+
+    <p *ngIf="form.cotizacion && !form.celular.trim()" class="mt-3 text-[11px] text-amber-600">
+      Este contacto recibirá cotizaciones, pero sin celular no aparecerá en el PDF.
+    </p>
   </div>
 
   <!-- Tabla -->
@@ -120,7 +124,15 @@
           [ngClass]="{ 'opacity-50': e.activo === 0 }"
         >
           <td class="px-5 py-3 text-gray-800">{{ e.email }}</td>
-          <td class="px-4 py-3 text-gray-600">{{ e.celular || '—' }}</td>
+          <td class="px-4 py-3 text-gray-600">
+            <span *ngIf="e.celular">{{ e.celular }}</span>
+            <span *ngIf="!e.celular && e.envioCotizacion === 1"
+              class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold"
+              title="Recibe cotizaciones pero no tiene celular; no aparecerá en el PDF.">
+              Sin celular
+            </span>
+            <span *ngIf="!e.celular && e.envioCotizacion === 0" class="text-gray-300">—</span>
+          </td>
           <td class="px-4 py-3 text-center">
             <span
               class="inline-block w-2.5 h-2.5 rounded-full"

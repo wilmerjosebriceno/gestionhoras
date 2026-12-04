@@ -36,7 +36,7 @@ Decisiones aplicadas:
 | Auditoría | `activo`, `creado_en`, `actualizado_en` |
 | Baja | lógica (`activo = 0`), conserva historial |
 | Flags | ambos pueden estar en `0` |
-| Celular | `varchar(50)`, opcional e informativo |
+| Celular | `varchar(50)`; obligatorio si el contacto recibe cotizaciones |
 | Mayúsculas | correo normalizado y único por `lower(email)` |
 
 Migración: `backend/src/migrations/1980000000000-sgh-email.sql`.
@@ -108,6 +108,8 @@ Ruta `/sgh/emails` · menú **SGH → Catálogos → Correos de copia**.
 - Tarjeta centrada `max-w-5xl`.
 - Formulario: correo + celular + toggles Cotizaciones/Soporte + activo.
 - Tabla con correo, celular, indicadores, editar, desactivar y reactivar.
+- Si un contacto recibe cotizaciones y no tiene celular, la tabla muestra
+  **Sin celular** y el formulario no permite guardarlo hasta completarlo.
 - Contadores de activos y de cada flujo.
 
 ### Tarjeta en Cotizaciones
@@ -138,6 +140,8 @@ respuestas incluyen `bcc` con la cantidad.
 | Crear/editar celular | OK; se guarda y se muestra |
 | Limpiar celular | queda en `NULL` |
 | Celular mayor a 50 caracteres | **400** |
+| Guardar Cotizaciones sin celular | **400 / aviso**; no guarda |
+| Tabla con contacto sin celular | muestra **Sin celular** |
 | PDF de cotización | muestra `Teléfonos de contacto` con los celulares activos |
 | Correo duplicado con mayúsculas | **409** |
 | Correo inválido | **400** |
