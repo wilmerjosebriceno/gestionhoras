@@ -17,8 +17,8 @@ export class CotizacionesFormComponent implements OnInit {
     tasaBcv: 1,
     dateBudget: this.hoy(),
     vencimiento: this.hoyMas30(),
-    soporte: 'INCLUYE UN (1) MES DE MANTENIMIENTO SOPORTE ONLINE.',
-    modalidad: 'FORMA DE PAGO: El 20 % con la instalación del comité de implantación y el SIGESP ERP en el servidor de INVEVAL, 30% con la configuración y migración de datos de maestros básicos, adecuación de formatos básicos, y el 50% con la capacitación simulada y en vivo.',
+    soporte: 'INCLUYE TRES (3) MESES DE MANTENIMIENTO SOPORTE ONLINE.',
+    modalidad: 'FORMA DE PAGO: El 20 % con la instalación del comité de implantación y el SIGESP ERP, 30% con la configuración y migración de datos de maestros básicos, adecuación de formatos básicos, y el 50% con la capacitación simulada y en vivo.',
     detalles: [],
   };
   clientes: CotClient[] = [];
